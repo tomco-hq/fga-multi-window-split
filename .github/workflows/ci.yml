@@ -38,7 +38,8 @@ env:
 jobs:
   play_store:
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/master'
+    # Publishing needs the main project's Play Store keys, which a fork doesn't have
+    if: github.repository == 'Fate-Grand-Automata/FGA' && github.ref == 'refs/heads/master'
     steps:
       - uses: actions/checkout@v7.0.1
 

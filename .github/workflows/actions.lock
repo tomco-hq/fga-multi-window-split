@@ -27,6 +27,11 @@ workflows:
     '.github/workflows/publish-wiki.yml':
         - 'actions/checkout@v7.0.1'
         - 'andrew-chen-wang/github-wiki-action@v5.0.6'
+    '.github/workflows/split-release.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-java@v6.3.0'
+        - 'gradle/actions@v6.4.1'
+        - 'softprops/action-gh-release@v3.0.4'
     '.github/workflows/upload-translations.yml':
         - 'actions/checkout@v7.0.1'
 dependencies:

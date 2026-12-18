@@ -11,6 +11,8 @@ import io.github.fate_grand_automata.imaging.ImageReaderScreenshotService
 import io.github.fate_grand_automata.imaging.MediaProjectionMirror
 import io.github.fate_grand_automata.imaging.ScreencapScreenshotService
 import io.github.fate_grand_automata.imaging.ScreencapSource
+import io.github.fate_grand_automata.prefs.core.GameAreaMode
+import io.github.fate_grand_automata.prefs.core.PrefsCore
 import io.github.fate_grand_automata.root.RootScreencapSource
 import io.github.fate_grand_automata.root.SuperUser
 import io.github.fate_grand_automata.scripts.FgoGameAreaManager
@@ -42,6 +44,7 @@ class ScreenshotServiceHolder @Inject constructor(
     private val mediaProjectionManager: MediaProjectionManager,
     private val platformImpl: PlatformImpl,
     private val shizukuConnection: ShizukuConnection,
+    private val prefsCore: PrefsCore,
 ) : AutoCloseable {
     var screenshotService: ScreenshotService? = null
         private set
@@ -49,12 +52,15 @@ class ScreenshotServiceHolder @Inject constructor(
     fun prepareScreenshotService() {
         val landscapeMetrics = display.metrics.makeLandscape()
         val size = Size(landscapeMetrics.widthPixels, landscapeMetrics.heightPixels)
+        val gameSize = landscapeGameSize(size)
         val scale = RealScale(
             gameAreaManager = FgoGameAreaManager(
-                size,
+                gameSize,
                 offset = { Location() },
             ),
         ).screenToImage
+
+        Timber.i("Screenshot scale $scale for game area $gameSize on screen $size")
 
         // Mirrored displays render straight at this size, screencap gets resized to it
         val scaledSize = size * (scale ?: 1.0)
@@ -78,6 +84,26 @@ class ScreenshotServiceHolder @Inject constructor(
             Timber.e(e, "Error preparing screenshot service")
             null
         }
+    }
+
+    /**
+     * The landscape size of the game area the scripts will use.
+     *
+     * The scripts scale their search regions from the Custom game area, so screenshots have to be
+     * scaled from that same area. Scaling them from the whole screen instead makes every image match
+     * at the wrong size whenever the game area is much smaller than the screen, as with FGO in the
+     * top half of a split screen. The service is often started in portrait, so the area is worked
+     * out from the offsets on the landscape screen rather than read from the current window.
+     */
+    private fun landscapeGameSize(landscapeScreen: Size): Size {
+        if (prefsCore.gameAreaMode.get() != GameAreaMode.Custom) {
+            return landscapeScreen
+        }
+
+        val width = landscapeScreen.width - prefsCore.gameOffsetLeft.get() - prefsCore.gameOffsetRight.get()
+        val height = landscapeScreen.height - prefsCore.gameOffsetTop.get() - prefsCore.gameOffsetBottom.get()
+
+        return if (width > 0 && height > 0) Size(width, height) else landscapeScreen
     }
 
     private fun screencapService(source: ScreencapSource, scale: Double?): ScreenshotService {

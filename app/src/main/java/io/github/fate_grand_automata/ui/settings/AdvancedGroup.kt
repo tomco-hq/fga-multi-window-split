@@ -15,6 +15,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardDefaults.cardElevation
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -124,6 +125,7 @@ fun SettingsEntries.advancedGroup(prefs: PrefsCore, goToFineTune: () -> Unit) {
                     Column(
                         modifier = Modifier.scale(0.9f),
                     ) {
+                        SplitPresets(prefs)
                         prefs.gameOffsetLeft.customOffset(stringResource(R.string.p_game_area_custom_left))
                         prefs.gameOffsetRight.customOffset(stringResource(R.string.p_game_area_custom_right))
                         prefs.gameOffsetTop.customOffset(stringResource(R.string.p_game_area_custom_top))
@@ -171,9 +173,47 @@ private fun Pref<Int>.customOffset(text: String) {
         Stepper(
             value = value,
             onValueChange = { value = it },
-            valueRange = 0..999,
+            valueRange = 0..SCREEN_WIDTH,
         )
     }
+}
+
+/** Landscape size of the Galaxy Z Fold 6 inner screen, the only phone this build is made for. */
+private const val SCREEN_WIDTH = 2160
+private const val SCREEN_HEIGHT = 1856
+
+/** Shares of the screen height, in percent, that FGO can be given on top in split screen. */
+private val splitPresetPercents = listOf(40, 50, 60, 66)
+
+@Composable
+private fun SplitPresets(prefs: PrefsCore) {
+    Column {
+        Text(stringResource(R.string.p_game_area_split_presets))
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            splitPresetPercents.forEach { percent ->
+                OutlinedButton(onClick = { prefs.applySplit(percent) }) {
+                    Text("$percent%")
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Fills in the offsets for FGO in the top [percent] of a top and bottom split screen.
+ *
+ * FGO keeps a 16:9 picture and fills the rest of a wider window with blue bars, so the left and right
+ * offsets cut those bars off. From about 66% the picture is full width and there are no bars.
+ */
+private fun PrefsCore.applySplit(percent: Int) {
+    val windowHeight = SCREEN_HEIGHT * percent / 100
+    val pictureWidth = minOf(SCREEN_WIDTH, windowHeight * 16 / 9)
+    val bars = SCREEN_WIDTH - pictureWidth
+
+    gameOffsetTop.set(0)
+    gameOffsetBottom.set(SCREEN_HEIGHT - windowHeight)
+    gameOffsetLeft.set(bars / 2)
+    gameOffsetRight.set(bars - bars / 2)
 }
 
 private fun hasRootAccess() = try {
