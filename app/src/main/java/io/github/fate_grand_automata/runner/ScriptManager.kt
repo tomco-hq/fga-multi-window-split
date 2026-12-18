@@ -28,6 +28,7 @@ import io.github.fate_grand_automata.scripts.enums.GameServer
 import io.github.fate_grand_automata.scripts.enums.GameServers
 import io.github.fate_grand_automata.scripts.enums.ScriptModeEnum
 import io.github.fate_grand_automata.scripts.isWide
+import io.github.fate_grand_automata.scripts.widerThan
 import io.github.fate_grand_automata.scripts.models.SkillUpgradeState
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.fate_grand_automata.shizuku.ShizukuConnection
@@ -54,7 +55,6 @@ import io.github.fate_grand_automata.util.showOverlayDialog
 import io.github.lib_automata.EntryPoint
 import io.github.lib_automata.GameAreaManager
 import io.github.lib_automata.PlatformImpl
-import io.github.lib_automata.Region
 import io.github.lib_automata.ScreenshotService
 import io.github.lib_automata.ScriptAbortException
 import kotlinx.coroutines.CoroutineScope
@@ -67,6 +67,7 @@ import timber.log.Timber
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlin.coroutines.resume
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 @ServiceScoped
@@ -175,6 +176,7 @@ class ScriptManager @Inject constructor(
 
     private fun onScriptExit(e: Exception) = scope.launch {
         uiStateHolder.uiState = ScriptRunnerUIState.Idle
+        highlightManager.setInfoDraggable(true)
         uiStateHolder.isPlayButtonEnabled = false
         imageLoader.clearSupportCache()
 
@@ -366,6 +368,7 @@ class ScriptManager @Inject constructor(
             if (state is ScriptState.Started) {
                 if (state.paused && action != PauseAction.Pause) {
                     uiStateHolder.uiState = ScriptRunnerUIState.Running
+                    highlightManager.setInfoDraggable(false)
                     state.entryPoint.exitManager.resume()
 
                     state.paused = false
@@ -374,6 +377,7 @@ class ScriptManager @Inject constructor(
                 } else if (!state.paused && action != PauseAction.Resume) {
                     state.entryPoint.exitManager.pause()
                     uiStateHolder.uiState = ScriptRunnerUIState.Paused(state.entryPoint.pausedStatus())
+                    highlightManager.setInfoDraggable(true)
 
                     state.paused = true
 
@@ -474,24 +478,34 @@ class ScriptManager @Inject constructor(
      * overlay that wasn't restarted after changing one is visible at a glance.
      */
     private fun showGameAreaInfo(gameAreaManager: GameAreaManager) {
-        val metrics = displayHelper.metrics
         val window = platformImpl.windowRegion
         val gameArea = gameAreaManager.gameArea
         val preparedSize = screenshotServiceHolder.preparedGameSize
-        val scale = screenshotServiceHolder.preparedScale
 
-        fun Region.describe() = "$width×$height at ($x, $y)"
-        val aspect = "%.3f".format(window.width / window.height.toDouble())
-        val preparedText = preparedSize?.let { "${it.width}×${it.height}" } ?: "?"
-        val scaleText = scale?.let { "%.3f".format(it) } ?: "1"
+        // Rounded to whole ninths, which is how FGO's layouts are told apart. The next line says which one
+        // applies, since a window just under 21:9 rounds to 21:9 but is still stretched.
+        val ninths = (window.width * 9.0 / window.height).roundToInt()
+
+        val layout = when {
+            window.size.widerThan(21, 9) -> "FGO shows 21:9 with blue side bars"
+            window.size.isWide() -> "FGO stretches to fill the window"
+            window.width * 9 == window.height * 16 -> "FGO fills it exactly"
+            window.size.widerThan(16, 9) -> "FGO shows 16:9 with blue side bars"
+            else -> "FGO shows 16:9 with bars above and below"
+        }
+
+        val gameAreaText = if (gameArea == window) {
+            "Game area (cyan): the whole window"
+        } else {
+            "Game area (cyan): ${gameArea.width} × ${gameArea.height} at ${gameArea.x}, ${gameArea.y}"
+        }
 
         val lines = buildList {
-            add("Screen ${metrics.widthPixels}×${metrics.heightPixels}")
-            add("Window ${window.describe()}, $aspect:1")
-            add("Game area ${gameArea.describe()}${if (window.size.isWide()) ", wide" else ""}")
-            add("Screenshots for $preparedText, scale $scaleText")
+            add("Window (dashed): ${window.width} × ${window.height} at ${window.x}, ${window.y}, about $ninths:9")
+            add(layout)
+            add(gameAreaText)
             if (preparedSize != null && preparedSize != window.size) {
-                add("! Screenshots don't fit this game area: stop and restart the overlay")
+                add("! Screenshots are set up for ${preparedSize.width} × ${preparedSize.height}: restart the overlay")
             }
         }
 
@@ -539,9 +553,8 @@ class ScriptManager @Inject constructor(
             AutoCloseable(screenshotService::releaseBetweenRuns),
         )
 
-        if (prefsCore.debugMode.get()) {
-            showGameAreaInfo(hiltEntryPoint.gameAreaManager())
-        }
+        // Also without debug mode, so turning it on mid-session shows the last run's info right away
+        showGameAreaInfo(hiltEntryPoint.gameAreaManager())
 
         /*
          * Screen detection needs a screenshot, which can fail when the projection never
@@ -569,6 +582,8 @@ class ScriptManager @Inject constructor(
         }
 
         if (resp !is ScriptLauncherResponse.Cancel) {
+            // Before the script's first tap, so taps on the game under the info pane get through
+            highlightManager.setInfoDraggable(false)
             delay(500.milliseconds)
             runEntryPoint(
                 screenshotService = screenshotService,
@@ -591,6 +606,7 @@ class ScriptManager @Inject constructor(
 
     private suspend fun runEntryPoint(screenshotService: ScreenshotService, entryPointProvider: () -> EntryPoint) {
         if (scriptState !is ScriptState.Stopped) {
+            highlightManager.setInfoDraggable(true)
             return
         }
 

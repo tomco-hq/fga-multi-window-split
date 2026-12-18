@@ -15,7 +15,7 @@ import io.github.lib_automata.Region
  *
  * @param window the area FGA treats as FGO's window, from the game area mode and offsets
  * @param gameArea the 16:9 picture inside [window] that the scripts search in
- * @param lines text shown in the corner of [window]
+ * @param lines text shown in the debug info pane
  */
 data class GameAreaDebugInfo(val window: Region, val gameArea: Region, val lines: List<String>)
 
@@ -49,16 +49,6 @@ class HighlightView(Context: Context, val regionsToHighlight: Map<Region, Highli
         style = Paint.Style.STROKE
     }
 
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        textSize = 30f
-    }
-
-    private val textBackgroundPaint = Paint().apply {
-        color = Color.argb(170, 0, 0, 0)
-        style = Paint.Style.FILL
-    }
-
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
@@ -69,26 +59,10 @@ class HighlightView(Context: Context, val regionsToHighlight: Map<Region, Highli
         }
     }
 
+    // The lines go in HighlightManager's info pane, which can be dragged out of the way
     private fun drawGameAreaInfo(canvas: Canvas, info: GameAreaDebugInfo) {
         canvas.drawRegion(info.window, windowPaint)
         canvas.drawRegion(info.gameArea, gameAreaPaint)
-
-        val lineHeight = textPaint.textSize * 1.25f
-        val padding = 10f
-        val left = info.gameArea.x + padding
-        val top = info.gameArea.y + padding
-        val width = info.lines.maxOfOrNull { textPaint.measureText(it) } ?: 0f
-
-        canvas.drawRect(
-            left,
-            top,
-            left + width + 2 * padding,
-            top + lineHeight * info.lines.size + padding,
-            textBackgroundPaint,
-        )
-        info.lines.forEachIndexed { index, line ->
-            canvas.drawText(line, left + padding, top + lineHeight * (index + 1), textPaint)
-        }
     }
 
     private fun Canvas.drawRegion(region: Region, paint: Paint) = drawRect(

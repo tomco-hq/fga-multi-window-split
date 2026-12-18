@@ -87,19 +87,28 @@ class PrefsCore @Inject constructor(maker: PrefMaker, @param:ApplicationContext 
     val skipServantFaceCardCheck = maker.bool("skip_servant_face_card_check")
     val treatSupportLikeOwnServant = maker.bool("treat_support_like_own_servant")
 
+    private val locationSerializer = object : Serializer<Location> {
+        override fun deserialize(serialized: String) = try {
+            val split = serialized.split(',')
+
+            Location(split[0].toInt(), split[1].toInt())
+        } catch (e: Exception) {
+            Location()
+        }
+
+        override fun serialize(value: Location) = "${value.x},${value.y}"
+    }
+
     val playBtnLocation = maker.serialized(
         "play_btn_location",
-        serializer = object : Serializer<Location> {
-            override fun deserialize(serialized: String) = try {
-                val split = serialized.split(',')
+        serializer = locationSerializer,
+        default = Location(),
+    )
 
-                Location(split[0].toInt(), split[1].toInt())
-            } catch (e: Exception) {
-                Location()
-            }
-
-            override fun serialize(value: Location) = "${value.x},${value.y}"
-        },
+    // Where the debug mode info pane was last dragged to, in screen pixels
+    val debugInfoLocation = maker.serialized(
+        "debug_info_location",
+        serializer = locationSerializer,
         default = Location(),
     )
 
