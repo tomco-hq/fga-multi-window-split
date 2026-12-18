@@ -47,14 +47,15 @@ class AttackScreenLocations @Inject constructor(scriptAreaTransforms: IScriptAre
     /**
      * The "30%" FGO prints above a card's top edge once crit stars are dealt, between the star icon and
      * the EFFECTIVE / RESIST label. Measured from 1280x720 battle screenshots, where it sits 55 to 185
-     * pixels into each 256 pixel card column and 351 to 391 down, doubled here to script coordinates
-     * with a margin so the crit number images can slide a little.
+     * pixels into each 256 pixel card column and 351 to 391 down, doubled here to script coordinates.
+     * The cards bob up and down while they wait, and sat 8 pixels higher in one screenshot, so the area
+     * reaches well above and below.
      */
     fun critRegion(card: CommandCard.Face) = typeRegion(card).copy(
-        x = typeRegion(card).x + 90,
-        y = 696,
-        width = 300,
-        height = 92,
+        x = typeRegion(card).x + 80,
+        y = 640,
+        width = 320,
+        height = 190,
     )
 
     fun servantMatchRegion(card: CommandCard.Face) = when (card) {

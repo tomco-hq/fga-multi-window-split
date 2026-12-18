@@ -14,12 +14,19 @@ enum class Images(val path: String) {
     Weak("weak.png"),
     Resist("resist.png"),
 
-    /** The crit chance FGO prints above a card, cut from 1280x720 battle screenshots. */
+    /**
+     * The crit chance FGO prints above a card, cut from battle screenshots scaled to 720 high. Only the
+     * digits and their dark outline are opaque, so the background behind them is left out of matching.
+     */
     Crit10("crit_10.png"),
     Crit20("crit_20.png"),
     Crit30("crit_30.png"),
     Crit40("crit_40.png"),
+    Crit50("crit_50.png"),
     Crit60("crit_60.png"),
+    Crit70("crit_70.png"),
+    Crit80("crit_80.png"),
+    Crit90("crit_90.png"),
     Crit100("crit_100.png"),
     Friend("friend.png"),
     Guest("guest.png"),

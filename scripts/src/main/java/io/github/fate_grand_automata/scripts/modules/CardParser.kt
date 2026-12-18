@@ -64,24 +64,26 @@ class CardParser @Inject constructor(api: IFgoAutomataApi, private val servantTr
         return CardTypeEnum.Unknown
     }
 
-    /**
-     * The crit number images that exist so far. 50, 70, 80 and 90% have no image yet and fall back to OCR.
-     */
     private val critImages = listOf(
         10 to Images.Crit10,
         20 to Images.Crit20,
         30 to Images.Crit30,
         40 to Images.Crit40,
+        50 to Images.Crit50,
         60 to Images.Crit60,
+        70 to Images.Crit70,
+        80 to Images.Crit80,
+        90 to Images.Crit90,
         100 to Images.Crit100,
     )
 
     /**
      * Matches the crit number images against one card's crit area and keeps the best score.
      *
-     * The digits share one font, so a wrong number can still score about 0.89 against the right one, which
-     * is above the usual similarity setting. Correct matches scored 0.91 and up across different screenshots,
-     * so the best match wins, and only at [CRIT_MIN_SIMILARITY] or more.
+     * The digits share one font, so a wrong number can score up to about 0.88 against a card, which is above
+     * the usual similarity setting, while a right one from a blurry source scored as low as 0.84. On 30 cards
+     * from six screenshots the best score was the right number every time, so the best one wins. Cards with
+     * no number scored about 0.2, hence the much lower [CRIT_MIN_SIMILARITY] for there being a number at all.
      *
      * @return the percent and how it was read, or null when no image matched well enough
      */
@@ -128,7 +130,7 @@ class CardParser @Inject constructor(api: IFgoAutomataApi, private val servantTr
     }
 
     private companion object {
-        const val CRIT_MIN_SIMILARITY = 0.9
+        const val CRIT_MIN_SIMILARITY = 0.7
     }
 
     fun parse(): List<ParsedCard> {
