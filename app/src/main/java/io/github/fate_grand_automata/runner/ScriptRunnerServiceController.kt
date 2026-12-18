@@ -14,6 +14,7 @@ import io.github.fate_grand_automata.shizuku.ShizukuConnection
 import io.github.fate_grand_automata.util.DisplayHelper
 import io.github.fate_grand_automata.util.ImageLoader
 import io.github.fate_grand_automata.util.ScreenOffReceiver
+import io.github.fate_grand_automata.util.ScriptState
 import io.github.fate_grand_automata.util.ScriptMessages
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
@@ -102,6 +103,14 @@ class ScriptRunnerServiceController @Inject constructor(
     }
 
     fun onScreenConfigChanged() {
+        val running = scriptManager.scriptState is ScriptState.Started
+
+        if (screenshotServiceHolder.matchCurrentScreen() && running) {
+            // The run worked out its game area when it started, so it would now tap in the wrong places
+            scriptManager.stopScript()
+            messages.toast(context.getString(R.string.script_stopped_screen_changed))
+        }
+
         if (shouldDisplayPlayButton()) {
             overlay.show()
         } else {
@@ -127,8 +136,8 @@ class ScriptRunnerServiceController @Inject constructor(
 
         Timber.v(if (isLandscape) "LANDSCAPE" else "PORTRAIT")
 
-        // Hide overlay in Portrait orientation (unless Surface Duo)
-        return isLandscape || prefsCore.gameAreaMode.get() == GameAreaMode.Duo
+        // FGO only fills a portrait screen as one window of a split screen, which needs the Custom game area
+        return isLandscape || prefsCore.gameAreaMode.get() in listOf(GameAreaMode.Duo, GameAreaMode.Custom)
     }
 
     fun onNewMediaProjectionToken() {

@@ -14,10 +14,13 @@ import io.github.lib_automata.Size
 class MediaProjectionMirror(
     private val context: Context,
     private val mediaProjection: MediaProjection,
-    override val imageSize: Size,
-    private val screenDensity: Int,
+    imageSize: Size,
+    private var screenDensity: Int,
     private val storageProvider: StorageProvider,
 ) : ScreenMirror {
+    override var imageSize = imageSize
+        private set
+
     override val stoppedReason = KnownException.Reason.ScreenCaptureStopped
 
     private var virtualDisplay: VirtualDisplay? = null
@@ -43,6 +46,21 @@ class MediaProjectionMirror(
         )
 
         return virtualDisplay != null
+    }
+
+    /**
+     * Android 14+ allows one virtual display per projection and one projection per consent, so turning
+     * the screen can't start a new one. Resizing the display that's already there is allowed.
+     */
+    override fun resize(size: Size, density: Int, surface: Surface): Boolean {
+        val display = virtualDisplay ?: return false
+
+        display.resize(size.width, size.height, density)
+        display.surface = surface
+        imageSize = size
+        screenDensity = density
+
+        return true
     }
 
     override fun close() {

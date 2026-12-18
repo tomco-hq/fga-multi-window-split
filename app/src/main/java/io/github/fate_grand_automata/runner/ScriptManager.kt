@@ -491,7 +491,7 @@ class ScriptManager @Inject constructor(
             add("Game area ${gameArea.describe()}${if (window.size.isWide()) ", wide" else ""}")
             add("Screenshots for $preparedText, scale $scaleText")
             if (preparedSize != null && preparedSize != window.size) {
-                add("! Offsets changed since the overlay started: stop and restart it")
+                add("! Screenshots don't fit this game area: stop and restart the overlay")
             }
         }
 

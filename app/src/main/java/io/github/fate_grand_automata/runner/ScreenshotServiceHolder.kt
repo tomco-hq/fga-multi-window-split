@@ -22,7 +22,6 @@ import io.github.fate_grand_automata.shizuku.ShizukuScreencapSource
 import io.github.fate_grand_automata.shizuku.ShizukuScreenshotService
 import io.github.fate_grand_automata.util.DisplayHelper
 import io.github.fate_grand_automata.util.StorageProvider
-import io.github.fate_grand_automata.util.makeLandscape
 import io.github.lib_automata.ColorManager
 import io.github.lib_automata.Location
 import io.github.lib_automata.PlatformImpl
@@ -57,10 +56,20 @@ class ScreenshotServiceHolder @Inject constructor(
     var preparedScale: Double? = null
         private set
 
-    fun prepareScreenshotService() {
-        val landscapeMetrics = display.metrics.makeLandscape()
-        val size = Size(landscapeMetrics.widthPixels, landscapeMetrics.heightPixels)
-        val gameSize = landscapeGameSize(size)
+    /** The screen size screenshots were prepared for. */
+    private var preparedScreenSize: Size? = null
+
+    /** What screenshots need for the screen as it is now. */
+    private data class Plan(val screen: Size, val gameSize: Size, val scale: Double?, val density: Int) {
+        // Mirrored displays render straight at this size, screencap gets resized to it
+        val scaledSize get() = screen * (scale ?: 1.0)
+        val scaledDensity get() = (density / (scale ?: 1.0)).roundToInt()
+    }
+
+    private fun plan(): Plan {
+        val metrics = display.metrics
+        val screen = Size(metrics.widthPixels, metrics.heightPixels)
+        val gameSize = gameSize(screen)
         val scale = RealScale(
             gameAreaManager = FgoGameAreaManager(
                 gameSize,
@@ -68,12 +77,19 @@ class ScreenshotServiceHolder @Inject constructor(
             ),
         ).screenToImage
 
-        Timber.i("Screenshot scale $scale for game area $gameSize on screen $size")
-        preparedGameSize = gameSize
-        preparedScale = scale
+        return Plan(screen, gameSize, scale, metrics.densityDpi)
+    }
 
-        // Mirrored displays render straight at this size, screencap gets resized to it
-        val scaledSize = size * (scale ?: 1.0)
+    private fun remember(plan: Plan) {
+        Timber.i("Screenshot scale ${plan.scale} for game area ${plan.gameSize} on screen ${plan.screen}")
+        preparedScreenSize = plan.screen
+        preparedGameSize = plan.gameSize
+        preparedScale = plan.scale
+    }
+
+    fun prepareScreenshotService() {
+        val plan = plan()
+        remember(plan)
 
         screenshotService = try {
             when {
@@ -82,13 +98,13 @@ class ScreenshotServiceHolder @Inject constructor(
                     storageProvider,
                     shizukuConnection,
                     colorManager,
-                    scaledSize,
-                    fallback = { screencapService(ShizukuScreencapSource(shizukuConnection), scale) },
+                    plan.scaledSize,
+                    fallback = { screencapService(ShizukuScreencapSource(shizukuConnection), plan.scale) },
                 )
 
-                prefs.useRootForScreenshots -> screencapService(RootScreencapSource(SuperUser()), scale)
+                prefs.useRootForScreenshots -> screencapService(RootScreencapSource(SuperUser()), plan.scale)
 
-                else -> mediaProjectionService(scaledSize, scale, landscapeMetrics.densityDpi)
+                else -> mediaProjectionService(plan.scaledSize, plan.scaledDensity)
             }
         } catch (e: Exception) {
             Timber.e(e, "Error preparing screenshot service")
@@ -97,23 +113,59 @@ class ScreenshotServiceHolder @Inject constructor(
     }
 
     /**
-     * The landscape size of the game area the scripts will use.
+     * Makes screenshots fit the screen and game area as they are now, after the screen turned, the
+     * phone was folded or the offsets were changed. Nothing happens when they already fit.
+     *
+     * Screen capture consent can only be used once on Android 14+, so its mirror is resized in place.
+     * Shizuku and root can simply start over.
+     *
+     * @return true if screenshots were changed
+     */
+    fun matchCurrentScreen(): Boolean {
+        val current = screenshotService ?: return false
+        val plan = plan()
+
+        if (plan.screen == preparedScreenSize && plan.gameSize == preparedGameSize) {
+            return false
+        }
+
+        if (prefs.useShizuku || prefs.useRootForScreenshots) {
+            current.close()
+            screenshotService = null
+            prepareScreenshotService()
+
+            return true
+        }
+
+        val resized = (current as? ImageReaderScreenshotService)?.resize(plan.scaledSize, plan.scaledDensity) == true
+
+        if (resized) {
+            remember(plan)
+        } else {
+            Timber.e("Couldn't resize screenshots for ${plan.screen}")
+        }
+
+        return resized
+    }
+
+    /**
+     * The size of the game area the scripts will use on [screen].
      *
      * The scripts scale their search regions from the Custom game area, so screenshots have to be
      * scaled from that same area. Scaling them from the whole screen instead makes every image match
      * at the wrong size whenever the game area is much smaller than the screen, as with FGO in the
-     * top half of a split screen. The service is often started in portrait, so the area is worked
-     * out from the offsets on the landscape screen rather than read from the current window.
+     * top half of a split screen. Landscape and portrait have their own offsets.
      */
-    private fun landscapeGameSize(landscapeScreen: Size): Size {
+    private fun gameSize(screen: Size): Size {
         if (prefsCore.gameAreaMode.get() != GameAreaMode.Custom) {
-            return landscapeScreen
+            return screen
         }
 
-        val width = landscapeScreen.width - prefsCore.gameOffsetLeft.get() - prefsCore.gameOffsetRight.get()
-        val height = landscapeScreen.height - prefsCore.gameOffsetTop.get() - prefsCore.gameOffsetBottom.get()
+        val offsets = prefsCore.gameOffsets(portrait = screen.width < screen.height)
+        val width = screen.width - offsets.left.get() - offsets.right.get()
+        val height = screen.height - offsets.top.get() - offsets.bottom.get()
 
-        return if (width > 0 && height > 0) Size(width, height) else landscapeScreen
+        return if (width > 0 && height > 0) Size(width, height) else screen
     }
 
     private fun screencapService(source: ScreencapSource, scale: Double?): ScreenshotService {
@@ -126,7 +178,7 @@ class ScreenshotServiceHolder @Inject constructor(
         }
     }
 
-    private fun mediaProjectionService(scaledSize: Size, scale: Double?, densityDpi: Int): ScreenshotService? {
+    private fun mediaProjectionService(scaledSize: Size, scaledDensity: Int): ScreenshotService? {
         // Cloning the Intent allows reuse.
         // Otherwise, the Intent gets consumed and MediaProjection cannot be started multiple times.
         val token = ScriptRunnerService.mediaProjectionToken?.clone() as Intent
@@ -144,8 +196,6 @@ class ScreenshotServiceHolder @Inject constructor(
 
             return null
         }
-
-        val scaledDensity = (densityDpi / (scale ?: 1.0)).roundToInt()
 
         return ImageReaderScreenshotService(
             colorManager,

@@ -27,6 +27,14 @@ interface ScreenMirror : AutoCloseable {
     fun start(surface: Surface, onStopped: () -> Unit): Boolean
 
     /**
+     * Renders frames of [size] into [surface] from now on, for when the screen turned or the game area
+     * changed. A mirror that can be started again freely doesn't need this.
+     *
+     * @return false if this mirror can't change its size while running
+     */
+    fun resize(size: Size, density: Int, surface: Surface): Boolean = false
+
+    /**
      * @return [AutoCloseable] which stops recording when closed, or null if recording is not supported
      */
     fun startRecording(): AutoCloseable? = null

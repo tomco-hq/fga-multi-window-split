@@ -10,6 +10,7 @@ import io.github.fate_grand_automata.util.KnownException
 import io.github.lib_automata.ColorManager
 import io.github.lib_automata.Pattern
 import io.github.lib_automata.ScreenshotService
+import io.github.lib_automata.Size
 import org.opencv.core.CvType
 import org.opencv.core.Mat
 import org.opencv.imgproc.Imgproc
@@ -28,13 +29,7 @@ class ImageReaderScreenshotService(private val colorManager: ColorManager, priva
     private val colorMat = Mat()
     private val colorPattern = DroidCvPattern(colorMat, ownsMat = false)
 
-    @SuppressLint("WrongConstant")
-    private val imageReader = ImageReader.newInstance(
-        mirror.imageSize.width,
-        mirror.imageSize.height,
-        PixelFormat.RGBA_8888,
-        2,
-    )
+    private var imageReader = newImageReader(mirror.imageSize)
     private val closed = AtomicBoolean(false)
 
     /**
@@ -48,7 +43,8 @@ class ImageReaderScreenshotService(private val colorManager: ColorManager, priva
      * Counted down as soon as the [mirror] hands out its first frame. Registered before
      * the mirror is started so no frame can slip past it.
      */
-    private val firstFrame = CountDownLatch(1)
+    @Volatile
+    private var firstFrame = CountDownLatch(1)
 
     /**
      * Whether a frame ever made it into [bufferMat]. Deliberately not derived from [firstFrame]:
@@ -58,12 +54,16 @@ class ImageReaderScreenshotService(private val colorManager: ColorManager, priva
     private var hasFrame = false
 
     init {
-        imageReader.setOnImageAvailableListener(
-            { reader ->
-                firstFrame.countDown()
+        listenForFirstFrame(imageReader, firstFrame)
+    }
+
+    private fun listenForFirstFrame(reader: ImageReader, latch: CountDownLatch) {
+        reader.setOnImageAvailableListener(
+            { availableReader ->
+                latch.countDown()
 
                 // Only the first frame is waited on, so stop posting to the looper after it.
-                reader.setOnImageAvailableListener(null, null)
+                availableReader.setOnImageAvailableListener(null, null)
             },
             // Explicit, because this may be constructed on a thread without a Looper
             Handler(Looper.getMainLooper()),
@@ -74,6 +74,35 @@ class ImageReaderScreenshotService(private val colorManager: ColorManager, priva
      * Whether [mirror] is rendering into [imageReader]. False means no frame will ever arrive.
      */
     val isMirroring = mirror.start(imageReader.surface) { close() }
+
+    /**
+     * Switches to frames of [size], after the screen turned or the game area changed.
+     *
+     * @return false if the mirror can't change size, in which case nothing changed
+     */
+    fun resize(size: Size, density: Int): Boolean = synchronized(lock) {
+        if (closed.get() || !isMirroring) {
+            return false
+        }
+
+        val newReader = newImageReader(size)
+        val newFirstFrame = CountDownLatch(1)
+        listenForFirstFrame(newReader, newFirstFrame)
+
+        if (!mirror.resize(size, density, newReader.surface)) {
+            newReader.close()
+            return false
+        }
+
+        // The old reader is only closed once the mirror has let go of its surface
+        imageReader.close()
+        imageReader = newReader
+        firstFrame = newFirstFrame
+        // The buffer holds a frame of the old size, which must not be handed out again
+        hasFrame = false
+
+        true
+    }
 
     override fun takeScreenshot(): Pattern = synchronized(lock) {
         /*
@@ -190,5 +219,13 @@ class ImageReaderScreenshotService(private val colorManager: ColorManager, priva
 
     companion object {
         private const val FIRST_FRAME_TIMEOUT_SECONDS = 3L
+
+        @SuppressLint("WrongConstant")
+        private fun newImageReader(size: Size) = ImageReader.newInstance(
+            size.width,
+            size.height,
+            PixelFormat.RGBA_8888,
+            2,
+        )
     }
 }

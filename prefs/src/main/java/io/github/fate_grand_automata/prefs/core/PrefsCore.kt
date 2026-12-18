@@ -109,6 +109,21 @@ class PrefsCore @Inject constructor(maker: PrefMaker, @param:ApplicationContext 
     val gameOffsetRight = maker.int("game_offset_right", 0)
     val gameOffsetBottom = maker.int("game_offset_bottom", 0)
 
+    // The Custom game area when the screen is taller than wide, kept apart so rotating needs no editing
+    val gameOffsetLeftPortrait = maker.int("game_offset_left_portrait", 0)
+    val gameOffsetTopPortrait = maker.int("game_offset_top_portrait", 0)
+    val gameOffsetRightPortrait = maker.int("game_offset_right_portrait", 0)
+    val gameOffsetBottomPortrait = maker.int("game_offset_bottom_portrait", 0)
+
+    /** The Custom game area offsets for one screen orientation. */
+    class GameOffsets(val left: Pref<Int>, val top: Pref<Int>, val right: Pref<Int>, val bottom: Pref<Int>)
+
+    fun gameOffsets(portrait: Boolean) = if (portrait) {
+        GameOffsets(gameOffsetLeftPortrait, gameOffsetTopPortrait, gameOffsetRightPortrait, gameOffsetBottomPortrait)
+    } else {
+        GameOffsets(gameOffsetLeft, gameOffsetTop, gameOffsetRight, gameOffsetBottom)
+    }
+
     val dirRoot = maker.string("dir_root")
     val supportImagesExtractedVersion = maker.int("support_images_extracted_version")
 

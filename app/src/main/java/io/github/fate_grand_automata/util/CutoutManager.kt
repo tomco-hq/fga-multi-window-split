@@ -79,13 +79,15 @@ class CutoutManager @Inject constructor(private val display: DisplayHelper, priv
             GameAreaMode.Duo -> Region(192, 0, 2400, h)
 
             GameAreaMode.Custom -> {
-                val l = prefsCore.gameOffsetLeft.get()
-                val t = prefsCore.gameOffsetTop.get()
-                val r = prefsCore.gameOffsetRight.get()
-                val b = prefsCore.gameOffsetBottom.get()
+                val portrait = w < h
+                val offsets = prefsCore.gameOffsets(portrait)
+                val l = offsets.left.get()
+                val t = offsets.top.get()
+                val r = offsets.right.get()
+                val b = offsets.bottom.get()
 
                 // if the camera is on the right, use the right offset as x
-                val x = if (display.rotation == Surface.ROTATION_270) r else l
+                val x = if (!portrait && display.rotation == Surface.ROTATION_270) r else l
                 Region(x, t, w - l - r, h - t - b)
             }
         }
