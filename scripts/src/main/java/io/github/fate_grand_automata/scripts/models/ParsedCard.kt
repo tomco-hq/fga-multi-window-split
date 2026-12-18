@@ -10,6 +10,8 @@ data class ParsedCard(
     val type: CardTypeEnum,
     val affinity: CardAffinityEnum = CardAffinityEnum.Normal,
     val isStunned: Boolean = false,
+    /** The crit chance shown on the card, 0 when none is shown or it wasn't read. */
+    val critPercent: Int = 0,
 ) {
     override fun equals(other: Any?) = other is ParsedCard && card == other.card
 

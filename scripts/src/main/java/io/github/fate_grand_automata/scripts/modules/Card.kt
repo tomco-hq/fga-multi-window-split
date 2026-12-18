@@ -30,7 +30,12 @@ class Card @Inject constructor(
 ) : IFgoAutomataApi by api {
 
     fun readCommandCards(): List<ParsedCard> = useSameSnapIn {
-        parser.parse()
+        val cards = parser.parse()
+
+        // OCR of five cards takes a moment, so crit chances are only read where they are used
+        val critTiebreak = battleConfig.critTiebreak
+        val readCrit = critTiebreak.isNotEmpty() && critTiebreak[state.stage.coerceIn(critTiebreak.indices)]
+        if (readCrit) parser.readCritRates(cards) else cards
     }
 
     private val spamNps: Set<CommandCard.NP>

@@ -32,6 +32,7 @@ class CardPriorityViewModel @AssistedInject constructor(prefsCore: PrefsCore, @A
         val braveChains = battleConfig.braveChains.get()
         val useServantPriority = battleConfig.useServantPriority.get()
         val useChainPriority = battleConfig.useChainPriority.get()
+        val critTiebreak = battleConfig.critTiebreak.get()
 
         cardPriority
             .take(3)
@@ -47,6 +48,7 @@ class CardPriorityViewModel @AssistedInject constructor(prefsCore: PrefsCore, @A
                     // Waves past the end use the last value, as in a battle
                     mutableStateOf(useServantPriority[it.index.coerceAtMost(useServantPriority.lastIndex)]),
                     mutableStateOf(useChainPriority[it.index.coerceAtMost(useChainPriority.lastIndex)]),
+                    mutableStateOf(critTiebreak.getOrElse(it.index) { false }),
                 )
             }
             .toMutableStateList()
@@ -75,5 +77,6 @@ class CardPriorityViewModel @AssistedInject constructor(prefsCore: PrefsCore, @A
         battleConfig.braveChains.set(cardPriorityItems.map { it.braveChains.value })
         battleConfig.useServantPriority.set(cardPriorityItems.map { it.useServantPriority.value })
         battleConfig.useChainPriority.set(cardPriorityItems.map { it.useChainPriority.value })
+        battleConfig.critTiebreak.set(cardPriorityItems.map { it.critTiebreak.value })
     }
 }

@@ -23,6 +23,9 @@ interface IBattleConfig {
     val useChainPriority: List<Boolean>
     val chainPriority: ChainPriorityPerWave
     val rearrangeCards: List<Boolean>
+
+    /** One value per wave: order cards of equal priority by crit chance, highest first. */
+    val critTiebreak: List<Boolean>
     val braveChains: List<BraveChainEnum>
     val party: Int
     val materials: Set<MaterialEnum>

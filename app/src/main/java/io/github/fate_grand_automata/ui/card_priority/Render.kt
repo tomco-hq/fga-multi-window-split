@@ -75,6 +75,13 @@ fun CardPriorityListItem.Render() {
                 state = rearrangeCards,
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            CheckboxItem(
+                title = stringResource(R.string.p_crit_tiebreak),
+                summary = stringResource(R.string.p_crit_tiebreak_summary),
+                state = critTiebreak,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         if (isChainPriorityOn) {
