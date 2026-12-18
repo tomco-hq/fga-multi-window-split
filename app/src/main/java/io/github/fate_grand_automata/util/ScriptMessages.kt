@@ -93,12 +93,15 @@ class ScriptMessages @Inject constructor(
         }
 
         is ScriptLog.CritRates -> {
-            val rates = item.rates.entries.joinToString("  ") { (card, percent) -> "$card $percent%" }
-            Timber.i("Crit rates: $rates, read as ${item.readings}")
+            val rates = item.rates.entries.joinToString("\n") { (card, percent) ->
+                "$card $percent% (${item.readings[card]})"
+            }
+            Timber.i("Crit rates: $rates")
 
-            // Shown in debug mode so a wrong crit reading can be spotted on the card screen
+            // Shown in debug mode so a wrong crit reading, and whether it came from an image or OCR, can be
+            // spotted on the card screen
             if (prefs.platformPrefs.debugMode) {
-                toast("Crit: $rates")
+                toast("Crit\n$rates")
             }
             Unit
         }

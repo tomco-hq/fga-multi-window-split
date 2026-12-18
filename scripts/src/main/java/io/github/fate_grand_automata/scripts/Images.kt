@@ -13,6 +13,14 @@ enum class Images(val path: String) {
     NpQuick("np_quick.png"),
     Weak("weak.png"),
     Resist("resist.png"),
+
+    /** The crit chance FGO prints above a card, cut from 1280x720 battle screenshots. */
+    Crit10("crit_10.png"),
+    Crit20("crit_20.png"),
+    Crit30("crit_30.png"),
+    Crit40("crit_40.png"),
+    Crit60("crit_60.png"),
+    Crit100("crit_100.png"),
     Friend("friend.png"),
     Guest("guest.png"),
     Follow("follow.png"),
