@@ -100,6 +100,7 @@ class ScriptMessages @Inject constructor(
             if (prefs.platformPrefs.debugMode) {
                 toast("Crit: $rates")
             }
+            Unit
         }
 
         is ScriptLog.CardsBelongToServant -> {
