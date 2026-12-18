@@ -43,7 +43,17 @@ jobs:
       - name: Run unit tests
         run: ./gradlew test --continue
 
-      # Runs even when tests fail, so one push reports both
+      # Runs even when tests fail, so one push reports both. On failure the whole fix goes to the run's
+      # summary page, because the log viewer only shows part of a long log.
       - name: Check formatting
         if: ${{ !cancelled() }}
-        run: ./gradlew spotlessCheck
+        run: |
+          if ./gradlew spotlessCheck; then exit 0; fi
+          ./gradlew spotlessApply
+          {
+            echo '## Formatting fixes (spotlessApply)'
+            echo '```diff'
+            git diff
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+          exit 1
