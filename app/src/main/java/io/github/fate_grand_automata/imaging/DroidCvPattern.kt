@@ -22,28 +22,67 @@ import java.io.OutputStream
 import kotlin.math.roundToInt
 import org.opencv.core.Size as CvSize
 
-class DroidCvPattern(private var mat: Mat = Mat(), private val ownsMat: Boolean = true, override var tag: String = "") :
-    Pattern {
+/**
+ * @param mask for templates only: the pixels that count when matching, or null for all of them. It comes from
+ * a PNG's transparency, so a template can leave out the background around its shape, which changes from
+ * screen to screen.
+ */
+class DroidCvPattern(
+    private var mat: Mat = Mat(),
+    private val ownsMat: Boolean = true,
+    override var tag: String = "",
+    private val mask: Mat? = null,
+) : Pattern {
     private companion object {
-        fun makeMat(stream: InputStream, isColor: Boolean): Mat {
+        fun decode(stream: InputStream, isColor: Boolean): Pair<Mat, Mat?> {
             val byteArray = stream.readBytes()
 
-            return MatOfByte(*byteArray).use {
+            // Decoded the same way as always, so existing templates match exactly as before
+            val mat = MatOfByte(*byteArray).use {
                 Imgcodecs.imdecode(
                     it,
                     if (isColor) Imgcodecs.IMREAD_COLOR else Imgcodecs.IMREAD_GRAYSCALE,
                 )
             }
+
+            return mat to decodeMask(byteArray)
+        }
+
+        /**
+         * The transparency of a PNG as a matching mask, or null when it has none. An image that is fully
+         * opaque gets no mask either, so only templates made see-through on purpose are matched with one.
+         */
+        fun decodeMask(byteArray: ByteArray): Mat? {
+            val unchanged = MatOfByte(*byteArray).use {
+                Imgcodecs.imdecode(it, Imgcodecs.IMREAD_UNCHANGED)
+            }
+
+            try {
+                if (unchanged.channels() != 4 || unchanged.depth() != CvType.CV_8U) return null
+
+                val alpha = Mat()
+                Core.extractChannel(unchanged, alpha, 3)
+                if (Core.minMaxLoc(alpha).minVal >= 255.0) {
+                    alpha.release()
+                    return null
+                }
+                return alpha
+            } finally {
+                unchanged.release()
+            }
         }
     }
 
-    constructor(stream: InputStream, isColor: Boolean, tag: String = "") : this(makeMat(stream, isColor), tag = tag)
+    private constructor(decoded: Pair<Mat, Mat?>, tag: String) : this(decoded.first, tag = tag, mask = decoded.second)
+
+    constructor(stream: InputStream, isColor: Boolean, tag: String = "") : this(decode(stream, isColor), tag)
 
     override fun toString() = tag.ifBlank { super.toString() }
 
     override fun close() {
         if (ownsMat) {
             mat.release()
+            mask?.release()
         }
     }
 
@@ -67,8 +106,14 @@ class DroidCvPattern(private var mat: Mat = Mat(), private val ownsMat: Boolean 
 
     override fun resize(size: Size): Pattern {
         val resizedMat = Mat().apply { resize(mat, this, size) }
+        val resizedMask = mask?.let { source ->
+            Mat().also {
+                val cvSize = CvSize(size.width.toDouble(), size.height.toDouble())
+                Imgproc.resize(source, it, cvSize, 0.0, 0.0, Imgproc.INTER_NEAREST)
+            }
+        }
 
-        return DroidCvPattern(resizedMat, tag = tag)
+        return DroidCvPattern(resizedMat, tag = tag, mask = resizedMask)
     }
 
     override fun resize(target: Pattern, size: Size) {
@@ -83,12 +128,26 @@ class DroidCvPattern(private var mat: Mat = Mat(), private val ownsMat: Boolean 
         if (template is DroidCvPattern) {
             if (template.width <= width && template.height <= height) {
                 val result = Mat()
-                Imgproc.matchTemplate(
-                    mat,
-                    template.mat,
-                    result,
-                    Imgproc.TM_CCOEFF_NORMED,
-                )
+                val mask = template.mask
+                if (mask == null) {
+                    Imgproc.matchTemplate(
+                        mat,
+                        template.mat,
+                        result,
+                        Imgproc.TM_CCOEFF_NORMED,
+                    )
+                } else {
+                    Imgproc.matchTemplate(
+                        mat,
+                        template.mat,
+                        result,
+                        Imgproc.TM_CCOEFF_NORMED,
+                        mask,
+                    )
+                    // Masked scores are NaN or infinite where the masked pixels are flat; those are no match
+                    Core.patchNaNs(result, 0.0)
+                    Imgproc.threshold(result, result, 1.0001, 0.0, Imgproc.THRESH_TOZERO_INV)
+                }
                 return result
             } else {
                 Timber.v("Skipped matching $template: Region out of bounds")
@@ -186,7 +245,7 @@ class DroidCvPattern(private var mat: Mat = Mat(), private val ownsMat: Boolean 
         }
     }
 
-    override fun copy() = DroidCvPattern(mat.clone(), tag = tag)
+    override fun copy() = DroidCvPattern(mat.clone(), tag = tag, mask = mask?.clone())
 
     override fun threshold(value: Double): Pattern {
         val result = Mat()
