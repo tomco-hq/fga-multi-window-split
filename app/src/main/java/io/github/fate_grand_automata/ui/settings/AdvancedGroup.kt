@@ -217,15 +217,23 @@ private val LANDSCAPE_PRESETS = listOf(
     SplitPreset("Max", 1279),
     SplitPreset("16:9", LANDSCAPE_SCREEN.width * 9 / 16),
     SplitPreset("50%", LANDSCAPE_SCREEN.height / 2),
+    SplitPreset("21:9", ultraWideHeight(LANDSCAPE_SCREEN)),
     SplitPreset("Min", 563),
 )
 
 private val PORTRAIT_PRESETS = listOf(
     SplitPreset("Max", 1583),
-    SplitPreset("16:9", PORTRAIT_SCREEN.width * 9 / 16),
     SplitPreset("50%", PORTRAIT_SCREEN.height / 2),
+    SplitPreset("16:9", PORTRAIT_SCREEN.width * 9 / 16),
+    SplitPreset("21:9", ultraWideHeight(PORTRAIT_SCREEN)),
     SplitPreset("Min", 563),
 )
+
+/**
+ * The lowest window that is still no wider than 21:9, the widest layout FGO fills without side bars.
+ * Rounded up, because a pixel lower already counts as wider than 21:9.
+ */
+private fun ultraWideHeight(screen: Size) = (screen.width * 9 + 20) / 21
 
 private data class Offsets(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
