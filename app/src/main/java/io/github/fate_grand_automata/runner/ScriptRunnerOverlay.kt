@@ -161,6 +161,9 @@ class ScriptRunnerOverlay @Inject constructor(
 
             ScriptRunnerUIAction.Start -> {
                 if (scriptManager.scriptState is ScriptState.Stopped) {
+                    // Picks up offsets changed in the settings since the overlay started
+                    screenshotServiceHolder.matchCurrentScreen()
+
                     screenshotServiceHolder.screenshotService?.let {
                         scriptManager.startScript(service, it, scriptComponentBuilder)
                     }
