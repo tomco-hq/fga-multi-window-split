@@ -44,6 +44,7 @@ class PrefsCore @Inject constructor(maker: PrefMaker, @param:ApplicationContext 
     val screenshotBond = maker.bool("screenshot_bond")
     val hidePlayButton = maker.bool("hide_play_button")
     val debugMode = maker.bool("debug_mode")
+    val debugInfoPane = maker.bool("debug_info_pane", true)
     val autoStartService = maker.bool("auto_start_service")
     val checkForUpdates = maker.bool("check_for_updates", true)
 
