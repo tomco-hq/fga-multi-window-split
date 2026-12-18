@@ -2,6 +2,7 @@ package io.github.fate_grand_automata.scripts.modules
 
 import io.github.fate_grand_automata.scripts.IFgoAutomataApi
 import io.github.fate_grand_automata.scripts.Images
+import io.github.fate_grand_automata.scripts.ScriptLog
 import io.github.fate_grand_automata.scripts.ScriptNotify
 import io.github.fate_grand_automata.scripts.enums.CardAffinityEnum
 import io.github.fate_grand_automata.scripts.enums.CardTypeEnum
@@ -61,6 +62,22 @@ class CardParser @Inject constructor(api: IFgoAutomataApi, private val servantTr
         }
 
         return CardTypeEnum.Unknown
+    }
+
+    /**
+     * Reads the crit chance FGO prints on each card, using OCR. Stunned cards are skipped, and a card
+     * whose text has no "number%" in it counts as 0.
+     */
+    fun readCritRates(cards: List<ParsedCard>): List<ParsedCard> {
+        val readings = cards.associate { card ->
+            val text = if (card.isStunned) "" else locations.attack.critRegion(card.card).detectText()
+            card.card to text
+        }
+
+        val withCrit = cards.map { it.copy(critPercent = parseCritPercent(readings.getValue(it.card)) ?: 0) }
+        messages.log(ScriptLog.CritRates(withCrit.associate { it.card to it.critPercent }, readings))
+
+        return withCrit
     }
 
     fun parse(): List<ParsedCard> {

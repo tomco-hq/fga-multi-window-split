@@ -12,6 +12,7 @@ import io.github.fate_grand_automata.scripts.entrypoints.AutoServantLevel
 import io.github.fate_grand_automata.scripts.entrypoints.AutoSkillUpgrade
 import io.github.fate_grand_automata.scripts.entrypoints.SupportImageMaker
 import io.github.fate_grand_automata.scripts.models.SkillUpgradeState
+import io.github.lib_automata.GameAreaManager
 import io.github.lib_automata.OcrService
 import io.github.lib_automata.ScreenshotManager
 
@@ -39,4 +40,7 @@ interface ScriptEntryPoint {
 
     /** Exposed so [ScriptComponent]'s cached screenshot can be released when the run ends. */
     fun screenshotManager(): ScreenshotManager
+
+    /** Exposed so debug mode can show the game area the run will search in. */
+    fun gameAreaManager(): GameAreaManager
 }

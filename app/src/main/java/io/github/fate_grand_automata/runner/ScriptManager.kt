@@ -30,8 +30,11 @@ import io.github.fate_grand_automata.scripts.enums.ScriptModeEnum
 import io.github.fate_grand_automata.scripts.models.SkillUpgradeState
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.fate_grand_automata.shizuku.ShizukuConnection
+import io.github.fate_grand_automata.scripts.isWide
 import io.github.fate_grand_automata.ui.exit.BattleExit
 import io.github.fate_grand_automata.ui.exit.SkillExit
+import io.github.fate_grand_automata.ui.highlight.GameAreaDebugInfo
+import io.github.fate_grand_automata.ui.highlight.HighlightManager
 import io.github.fate_grand_automata.ui.launcher.ScriptLauncher
 import io.github.fate_grand_automata.ui.launcher.ScriptLauncherResponse
 import io.github.fate_grand_automata.ui.runner.ScriptRunnerUIState
@@ -40,6 +43,7 @@ import io.github.fate_grand_automata.ui.support_img_namer.showSupportImageNamer
 import io.github.fate_grand_automata.util.FakedComposeView
 import io.github.fate_grand_automata.util.ImageLoader
 import io.github.fate_grand_automata.util.KnownException
+import io.github.fate_grand_automata.util.DisplayHelper
 import io.github.fate_grand_automata.util.ScriptMessages
 import io.github.fate_grand_automata.util.ScriptState
 import io.github.fate_grand_automata.util.StorageProvider
@@ -48,6 +52,9 @@ import io.github.fate_grand_automata.util.messageAndStackTrace
 import io.github.fate_grand_automata.util.set
 import io.github.fate_grand_automata.util.showOverlayDialog
 import io.github.lib_automata.EntryPoint
+import io.github.lib_automata.GameAreaManager
+import io.github.lib_automata.PlatformImpl
+import io.github.lib_automata.Region
 import io.github.lib_automata.ScreenshotService
 import io.github.lib_automata.ScriptAbortException
 import kotlinx.coroutines.CoroutineScope
@@ -77,6 +84,10 @@ class ScriptManager @Inject constructor(
     @param:ServiceCoroutineScope private val scope: CoroutineScope,
     private val launcherResponseHandler: ScriptLauncherResponseHandler,
     private val shizukuConnection: ShizukuConnection,
+    private val highlightManager: HighlightManager,
+    private val platformImpl: PlatformImpl,
+    private val screenshotServiceHolder: ScreenshotServiceHolder,
+    private val displayHelper: DisplayHelper,
 ) {
     var scriptState: ScriptState = ScriptState.Stopped
         private set
@@ -459,6 +470,36 @@ class ScriptManager @Inject constructor(
     private class StartFailure(val title: String, val message: String)
 
     /**
+     * Draws the window and game area this run will use, with their sizes, so a wrong offset or an
+     * overlay that wasn't restarted after changing one is visible at a glance.
+     */
+    private fun showGameAreaInfo(gameAreaManager: GameAreaManager) {
+        val metrics = displayHelper.metrics
+        val window = platformImpl.windowRegion
+        val gameArea = gameAreaManager.gameArea
+        val preparedSize = screenshotServiceHolder.preparedGameSize
+        val scale = screenshotServiceHolder.preparedScale
+
+        fun Region.describe() = "${width}×$height at ($x, $y)"
+        val aspect = "%.3f".format(window.width / window.height.toDouble())
+        val preparedText = preparedSize?.let { "${it.width}×${it.height}" } ?: "?"
+        val scaleText = scale?.let { "%.3f".format(it) } ?: "1"
+
+        val lines = buildList {
+            add("Screen ${metrics.widthPixels}×${metrics.heightPixels}")
+            add("Window ${window.describe()}, $aspect:1")
+            add("Game area ${gameArea.describe()}${if (window.size.isWide()) ", wide" else ""}")
+            add("Screenshots for $preparedText, scale $scaleText")
+            if (preparedSize != null && preparedSize != window.size) {
+                add("! Offsets changed since the overlay started: stop and restart it")
+            }
+        }
+
+        Timber.i("Game area debug info: ${lines.joinToString(" | ")}")
+        highlightManager.showGameAreaInfo(GameAreaDebugInfo(window, gameArea, lines))
+    }
+
+    /**
      * Prepares a run, lets the user pick the script and starts it.
      *
      * @return why the run couldn't start, or null if it started or the user canceled
@@ -497,6 +538,10 @@ class ScriptManager @Inject constructor(
             hiltEntryPoint.screenshotManager(),
             AutoCloseable(screenshotService::releaseBetweenRuns),
         )
+
+        if (prefsCore.debugMode.get()) {
+            showGameAreaInfo(hiltEntryPoint.gameAreaManager())
+        }
 
         /*
          * Screen detection needs a screenshot, which can fail when the projection never

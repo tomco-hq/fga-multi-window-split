@@ -15,4 +15,5 @@ data class CardPriorityListItem(
     var braveChains: MutableState<BraveChainEnum>,
     val useServantPriority: MutableState<Boolean>,
     val useChainPriority: MutableState<Boolean>,
+    val critTiebreak: MutableState<Boolean>,
 )

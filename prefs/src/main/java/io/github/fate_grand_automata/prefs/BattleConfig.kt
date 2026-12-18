@@ -13,6 +13,7 @@ internal class BattleConfig(override val id: String, prefsCore: PrefsCore) : IBa
 
     override var cardPriority by prefs.cardPriority
     override val rearrangeCards by prefs.rearrangeCards
+    override val critTiebreak by prefs.critTiebreak
     override val braveChains by prefs.braveChains
 
     override val servantPriority by prefs.servantPriority

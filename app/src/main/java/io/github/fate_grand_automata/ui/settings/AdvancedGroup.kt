@@ -2,11 +2,13 @@ package io.github.fate_grand_automata.ui.settings
 
 import android.content.pm.PackageManager
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Language
@@ -15,7 +17,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardDefaults.cardElevation
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -182,38 +184,70 @@ private fun Pref<Int>.customOffset(text: String) {
 private const val SCREEN_WIDTH = 2160
 private const val SCREEN_HEIGHT = 1856
 
-/** Shares of the screen height, in percent, that FGO can be given on top in split screen. */
-private val splitPresetPercents = listOf(40, 50, 60, 66)
-
-@Composable
-private fun SplitPresets(prefs: PrefsCore) {
-    Column {
-        Text(stringResource(R.string.p_game_area_split_presets))
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            splitPresetPercents.forEach { percent ->
-                OutlinedButton(onClick = { prefs.applySplit(percent) }) {
-                    Text("$percent%")
-                }
-            }
-        }
-    }
+/**
+ * Heights of the top split-screen window, in pixels. Max and Min were measured from screenshots of the
+ * divider dragged to each end, so they can be a few pixels off.
+ */
+private enum class SplitPreset(val label: String, val windowHeight: Int) {
+    Max("Max", 1279),
+    Widescreen("16:9", SCREEN_WIDTH * 9 / 16),
+    Half("50%", SCREEN_HEIGHT / 2),
+    Min("Min", 563),
 }
 
+private data class Offsets(val left: Int, val top: Int, val right: Int, val bottom: Int)
+
 /**
- * Fills in the offsets for FGO in the top [percent] of a top and bottom split screen.
+ * The offsets for FGO in a top window [windowHeight] pixels tall.
  *
  * FGO keeps a 16:9 picture and fills the rest of a wider window with blue bars, so the left and right
- * offsets cut those bars off. From about 66% the picture is full width and there are no bars.
+ * offsets cut those bars off. From the 16:9 height up, the picture is full width and there are no bars.
  */
-private fun PrefsCore.applySplit(percent: Int) {
-    val windowHeight = SCREEN_HEIGHT * percent / 100
+private fun offsetsFor(windowHeight: Int): Offsets {
     val pictureWidth = minOf(SCREEN_WIDTH, windowHeight * 16 / 9)
     val bars = SCREEN_WIDTH - pictureWidth
 
-    gameOffsetTop.set(0)
-    gameOffsetBottom.set(SCREEN_HEIGHT - windowHeight)
-    gameOffsetLeft.set(bars / 2)
-    gameOffsetRight.set(bars - bars / 2)
+    return Offsets(left = bars / 2, top = 0, right = bars - bars / 2, bottom = SCREEN_HEIGHT - windowHeight)
+}
+
+@Composable
+private fun SplitPresets(prefs: PrefsCore) {
+    val left by prefs.gameOffsetLeft.remember()
+    val top by prefs.gameOffsetTop.remember()
+    val right by prefs.gameOffsetRight.remember()
+    val bottom by prefs.gameOffsetBottom.remember()
+    val current = Offsets(left, top, right, bottom)
+
+    Column {
+        Text(stringResource(R.string.p_game_area_split_presets), style = MaterialTheme.typography.labelLarge)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+        ) {
+            SplitPreset.entries.forEach { preset ->
+                val offsets = offsetsFor(preset.windowHeight)
+
+                FilterChip(
+                    selected = current == offsets,
+                    onClick = {
+                        prefs.gameOffsetLeft.set(offsets.left)
+                        prefs.gameOffsetTop.set(offsets.top)
+                        prefs.gameOffsetRight.set(offsets.right)
+                        prefs.gameOffsetBottom.set(offsets.bottom)
+                    },
+                    label = { Text(preset.label) },
+                )
+            }
+        }
+        Text(
+            stringResource(
+                R.string.p_game_area_split_presets_current,
+                SCREEN_WIDTH - left - right,
+                SCREEN_HEIGHT - top - bottom,
+            ),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
 }
 
 private fun hasRootAccess() = try {

@@ -92,6 +92,16 @@ class ScriptMessages @Inject constructor(
             Timber.d("Servant: ${item.servant} in Slot: ${item.slot}")
         }
 
+        is ScriptLog.CritRates -> {
+            val rates = item.rates.entries.joinToString("  ") { (card, percent) -> "$card $percent%" }
+            Timber.i("Crit rates: $rates, read as ${item.readings}")
+
+            // Shown in debug mode so a wrong crit reading can be spotted on the card screen
+            if (prefs.platformPrefs.debugMode) {
+                toast("Crit: $rates")
+            }
+        }
+
         is ScriptLog.CardsBelongToServant -> {
             val supportText = if (item.isSupport) "Support " else ""
             Timber.d("${item.cards} belong to ${supportText}${item.servant}")

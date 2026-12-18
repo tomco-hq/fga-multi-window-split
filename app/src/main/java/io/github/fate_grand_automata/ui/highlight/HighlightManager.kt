@@ -72,6 +72,17 @@ class HighlightManager @Inject constructor(private val service: Service, private
             .onFailure { Timber.w(it, "Failed to remove the highlight overlay") }
     }
 
+    /** Outlines the game area and lists what was detected about it, until replaced or cleared with null. */
+    fun showGameAreaInfo(info: GameAreaDebugInfo?) {
+        val view = highlightView ?: return
+
+        view.post {
+            view.gameAreaInfo = info
+
+            view.invalidate()
+        }
+    }
+
     fun add(region: Region, color: HighlightColor) {
         val view = highlightView ?: return
 

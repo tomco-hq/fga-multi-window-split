@@ -49,6 +49,14 @@ class ScreenshotServiceHolder @Inject constructor(
     var screenshotService: ScreenshotService? = null
         private set
 
+    /** The game area size that screenshots were scaled for, shown by debug mode. */
+    var preparedGameSize: Size? = null
+        private set
+
+    /** The scale from screen to screenshot pixels, or null when screenshots are full size. */
+    var preparedScale: Double? = null
+        private set
+
     fun prepareScreenshotService() {
         val landscapeMetrics = display.metrics.makeLandscape()
         val size = Size(landscapeMetrics.widthPixels, landscapeMetrics.heightPixels)
@@ -61,6 +69,8 @@ class ScreenshotServiceHolder @Inject constructor(
         ).screenToImage
 
         Timber.i("Screenshot scale $scale for game area $gameSize on screen $size")
+        preparedGameSize = gameSize
+        preparedScale = scale
 
         // Mirrored displays render straight at this size, screencap gets resized to it
         val scaledSize = size * (scale ?: 1.0)

@@ -44,6 +44,12 @@ class AttackScreenLocations @Inject constructor(scriptAreaTransforms: IScriptAre
         CommandCard.Face.E -> 768
     }.let { x -> Region(x, 1060, 512, 200) + faceCardDeltaY }.xFromCenter()
 
+    /**
+     * Where FGO shows a card's crit chance once stars are dealt. This is a generous guess across the top
+     * of the card, not a measured spot: the % sign is what picks the number out of anything else there.
+     */
+    fun critRegion(card: CommandCard.Face) = typeRegion(card).copy(y = 620, height = 220)
+
     fun servantMatchRegion(card: CommandCard.Face) = when (card) {
         CommandCard.Face.A -> -1174
         CommandCard.Face.B -> -660

@@ -17,10 +17,12 @@ class FaceCardPriority @Inject constructor(
     private fun applyCardPriority(cards: List<ParsedCard>, stage: Int): List<ParsedCard> {
         val groupedByScore = cards.groupBy { CardScore(it.type, it.affinity) }
 
+        // Cards of the same score go highest crit chance first. The sort is stable, so without crit
+        // readings, where every card has 0, they keep their order in the hand.
         return cardPriority
             .atWave(stage)
             .mapNotNull { groupedByScore[it] }
-            .flatten()
+            .flatMap { group -> group.sortedByDescending { it.critPercent } }
     }
 
     private fun applyServantPriority(cards: List<ParsedCard>, stage: Int): List<ParsedCard> {

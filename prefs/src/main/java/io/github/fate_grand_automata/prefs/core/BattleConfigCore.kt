@@ -73,6 +73,13 @@ class BattleConfigCore(val id: String, val context: Context) {
         default = emptyList(),
     )
 
+    /** One value per wave: whether cards of equal priority are ordered by their crit chance. */
+    val critTiebreak = maker.serialized(
+        "crit_tiebreak_per_wave",
+        serializer = booleanListSerializer,
+        default = emptyList(),
+    )
+
     val braveChains = maker.serialized(
         "auto_skill_brave_chains",
         serializer = object : Serializer<List<BraveChainEnum>> {

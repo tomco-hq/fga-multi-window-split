@@ -114,6 +114,7 @@ fun CardPriorityWaveSelector(
                                         mutableStateOf(BraveChainEnum.None),
                                         mutableStateOf(items[0].useServantPriority.value),
                                         mutableStateOf(items[0].useChainPriority.value),
+                                        mutableStateOf(items[0].critTiebreak.value),
                                     ),
                                 )
                             }

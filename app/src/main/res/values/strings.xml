@@ -28,4 +28,7 @@
     <string name="skill_upgrade_level_change" translatable="false">"%1$d → %2$d"</string>
 
     <string name="p_game_area_split_presets" translatable="false">FGO on top in split screen (Z Fold 6)</string>
+    <string name="p_game_area_split_presets_current" translatable="false">Game area: %1$d × %2$d px</string>
+    <string name="p_crit_tiebreak" translatable="false" formatted="false">Highest crit % first</string>
+    <string name="p_crit_tiebreak_summary" translatable="false">Among cards of the same priority, plays the one with the highest crit chance first</string>
 </resources>
