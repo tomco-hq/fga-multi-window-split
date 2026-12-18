@@ -24,6 +24,7 @@ import io.github.lib_automata.Region
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -107,14 +108,20 @@ class HighlightManager @Inject constructor(
         }
     }
 
-    /** Shows the overlays whenever debug mode is on, until [hide], following the setting as it changes. */
+    /**
+     * Shows the outlines whenever debug mode is on, and the info pane when its own setting is on too,
+     * until [hide], following both settings as they change.
+     */
     fun show() {
         if (debugModeWatcher != null) return
 
         debugModeWatcher = scope.launch(Dispatchers.Main) {
-            prefsCore.debugMode.asFlow()
+            combine(prefsCore.debugMode.asFlow(), prefsCore.debugInfoPane.asFlow()) { debug, pane -> debug to pane }
                 .distinctUntilChanged()
-                .collect { on -> if (on) attach() else detach() }
+                .collect { (debug, pane) ->
+                    if (debug) attachOutlines() else detachOutlines()
+                    if (debug && pane) attachInfoPane() else detachInfoPane()
+                }
         }
     }
 
@@ -122,10 +129,13 @@ class HighlightManager @Inject constructor(
         debugModeWatcher?.cancel()
         debugModeWatcher = null
 
-        runOnMain { detach() }
+        runOnMain {
+            detachOutlines()
+            detachInfoPane()
+        }
     }
 
-    private fun attach() {
+    private fun attachOutlines() {
         if (highlightView != null) return
 
         val view = HighlightView(service, regionsToHighlight)
@@ -140,6 +150,10 @@ class HighlightManager @Inject constructor(
         }
 
         highlightView = view
+    }
+
+    private fun attachInfoPane() {
+        if (infoPane != null) return
 
         val pane = createInfoPane()
         prefsCore.debugInfoLocation.get().let {
@@ -157,14 +171,16 @@ class HighlightManager @Inject constructor(
         }
     }
 
-    private fun detach() {
+    private fun detachOutlines() {
         highlightView?.let { view ->
             highlightView = null
 
             runCatching { windowManager.removeView(view) }
                 .onFailure { Timber.w(it, "Failed to remove the highlight overlay") }
         }
+    }
 
+    private fun detachInfoPane() {
         infoPane?.let { pane ->
             infoPane = null
 

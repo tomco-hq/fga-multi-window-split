@@ -77,6 +77,17 @@ fun SettingsEntries.advancedGroup(prefs: PrefsCore, goToFineTune: () -> Unit) {
     }
 
     item {
+        val debugMode by prefs.debugMode.remember()
+
+        prefs.debugInfoPane.SwitchPreference(
+            title = stringResource(R.string.p_debug_info_pane),
+            summary = stringResource(R.string.p_debug_info_pane_summary),
+            icon = icon(R.drawable.ic_bug),
+            enabled = debugMode,
+        )
+    }
+
+    item {
         val rootForScreenshots by prefs.useRootForScreenshots.remember()
         val useShizuku by prefs.useShizuku.remember()
 
