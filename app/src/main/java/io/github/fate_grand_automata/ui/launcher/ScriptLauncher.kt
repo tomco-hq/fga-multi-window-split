@@ -6,19 +6,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.prefs.core.PrefsCore
 import io.github.fate_grand_automata.scripts.enums.ScriptModeEnum
 import io.github.fate_grand_automata.scripts.models.SkillUpgradeState
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.fate_grand_automata.ui.FgaScreen
+import io.github.fate_grand_automata.ui.prefs.remember
 
 @Composable
 fun ScriptLauncher(
@@ -53,6 +60,8 @@ fun ScriptLauncher(
             }
 
             HorizontalDivider()
+
+            DebugControls(prefsCore)
 
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -92,6 +101,44 @@ fun ScriptLauncher(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Only shown while debug mode is on: turns it off, or the info pane on and off, without going to the
+ * settings. Both apply to the overlay straight away.
+ */
+@Composable
+private fun DebugControls(prefsCore: PrefsCore) {
+    var debugMode by prefsCore.debugMode.remember()
+    var infoPane by prefsCore.debugInfoPane.remember()
+
+    if (!debugMode) return
+
+    Row(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.p_debug_mode))
+            Switch(
+                checked = debugMode,
+                onCheckedChange = { debugMode = it },
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.launcher_debug_info_pane))
+            Switch(
+                checked = infoPane,
+                onCheckedChange = { infoPane = it },
+                modifier = Modifier.padding(start = 8.dp),
+            )
         }
     }
 }
