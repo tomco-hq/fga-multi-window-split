@@ -220,27 +220,24 @@ private val LANDSCAPE_PRESETS = listOf(
     SplitPreset("Min", 563),
 )
 
-// Portrait Max and Min haven't been measured yet
 private val PORTRAIT_PRESETS = listOf(
+    SplitPreset("Max", 1583),
     SplitPreset("16:9", PORTRAIT_SCREEN.width * 9 / 16),
     SplitPreset("50%", PORTRAIT_SCREEN.height / 2),
+    SplitPreset("Min", 563),
 )
 
 private data class Offsets(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
 /**
- * The offsets for FGO in a top window [windowHeight] pixels tall on [screen].
+ * The offsets for FGO in a top window [windowHeight] pixels tall on [screen]: the whole window.
  *
- * FGO keeps a 16:9 picture and fills the rest of a wider window with blue bars, so the left and right
- * offsets cut those bars off. From the 16:9 height up, the picture is full width and there are no bars.
- * A window taller than 16:9 gets bars above and below instead, which the game area already allows for.
+ * FGO's own bars are left in on purpose. It draws 16:9 up to 18:9 windows, stretches its layout to the
+ * full width up to 21:9 and draws 21:9 with blue side bars beyond that. The game area works all three
+ * out from the window's shape, so cutting the bars off here would make it guess the wrong layout.
  */
-private fun offsetsFor(screen: Size, windowHeight: Int): Offsets {
-    val pictureWidth = minOf(screen.width, windowHeight * 16 / 9)
-    val bars = screen.width - pictureWidth
-
-    return Offsets(left = bars / 2, top = 0, right = bars - bars / 2, bottom = screen.height - windowHeight)
-}
+private fun offsetsFor(screen: Size, windowHeight: Int) =
+    Offsets(left = 0, top = 0, right = 0, bottom = screen.height - windowHeight)
 
 @Composable
 private fun SplitPresets(prefs: PrefsCore.GameOffsets, screen: Size, presets: List<SplitPreset>) {
