@@ -27,10 +27,10 @@ import io.github.fate_grand_automata.scripts.entrypoints.SupportImageMaker
 import io.github.fate_grand_automata.scripts.enums.GameServer
 import io.github.fate_grand_automata.scripts.enums.GameServers
 import io.github.fate_grand_automata.scripts.enums.ScriptModeEnum
+import io.github.fate_grand_automata.scripts.isWide
 import io.github.fate_grand_automata.scripts.models.SkillUpgradeState
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.fate_grand_automata.shizuku.ShizukuConnection
-import io.github.fate_grand_automata.scripts.isWide
 import io.github.fate_grand_automata.ui.exit.BattleExit
 import io.github.fate_grand_automata.ui.exit.SkillExit
 import io.github.fate_grand_automata.ui.highlight.GameAreaDebugInfo
@@ -40,10 +40,10 @@ import io.github.fate_grand_automata.ui.launcher.ScriptLauncherResponse
 import io.github.fate_grand_automata.ui.runner.ScriptRunnerUIState
 import io.github.fate_grand_automata.ui.runner.ScriptRunnerUIStateHolder
 import io.github.fate_grand_automata.ui.support_img_namer.showSupportImageNamer
+import io.github.fate_grand_automata.util.DisplayHelper
 import io.github.fate_grand_automata.util.FakedComposeView
 import io.github.fate_grand_automata.util.ImageLoader
 import io.github.fate_grand_automata.util.KnownException
-import io.github.fate_grand_automata.util.DisplayHelper
 import io.github.fate_grand_automata.util.ScriptMessages
 import io.github.fate_grand_automata.util.ScriptState
 import io.github.fate_grand_automata.util.StorageProvider
@@ -480,7 +480,7 @@ class ScriptManager @Inject constructor(
         val preparedSize = screenshotServiceHolder.preparedGameSize
         val scale = screenshotServiceHolder.preparedScale
 
-        fun Region.describe() = "${width}×$height at ($x, $y)"
+        fun Region.describe() = "$width×$height at ($x, $y)"
         val aspect = "%.3f".format(window.width / window.height.toDouble())
         val preparedText = preparedSize?.let { "${it.width}×${it.height}" } ?: "?"
         val scaleText = scale?.let { "%.3f".format(it) } ?: "1"

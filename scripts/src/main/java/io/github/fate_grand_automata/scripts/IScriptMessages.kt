@@ -38,10 +38,7 @@ sealed class ScriptLog {
      *
      * @param readings the raw OCR text of each card's crit area, to check the reading in debug mode
      */
-    class CritRates(
-        val rates: Map<CommandCard.Face, Int>,
-        val readings: Map<CommandCard.Face, String>,
-    ) : ScriptLog()
+    class CritRates(val rates: Map<CommandCard.Face, Int>, val readings: Map<CommandCard.Face, String>) : ScriptLog()
 
     class CardsBelongToServant(
         val cards: Iterable<CommandCard.Face>,
