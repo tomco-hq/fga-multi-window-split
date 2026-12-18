@@ -17,8 +17,8 @@ import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardDefaults.cardElevation
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -132,7 +132,8 @@ fun SettingsEntries.advancedGroup(prefs: PrefsCore, goToFineTune: () -> Unit) {
                         modifier = Modifier.scale(0.9f),
                     ) {
                         // Opens on the way the phone is held, since that's the area in use
-                        val heldInPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+                        val heldInPortrait =
+                            LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
                         var portrait by rememberSaveable(heldInPortrait) { mutableStateOf(heldInPortrait) }
                         val screen = if (portrait) PORTRAIT_SCREEN else LANDSCAPE_SCREEN
                         val offsets = prefs.gameOffsets(portrait)
