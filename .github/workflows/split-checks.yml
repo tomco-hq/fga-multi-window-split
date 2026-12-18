@@ -1,0 +1,49 @@
+name: Split screen checks
+
+# The unit tests and formatting check that upstream only runs on pull requests, run on every push to
+# the fork. Kept apart from the release so a formatting slip never holds up an APK.
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '*.md'
+      - 'wiki/**'
+      - 'docs/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: 21
+  JAVA_DISTRO: 'temurin'
+  GRADLE_OPTS: '-Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC"'
+
+jobs:
+  checks:
+    if: github.repository != 'Fate-Grand-Automata/FGA'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v6.3.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DISTRO }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6.4.1
+
+      - name: Run unit tests
+        run: ./gradlew test --continue
+
+      # Runs even when tests fail, so one push reports both
+      - name: Check formatting
+        if: ${{ !cancelled() }}
+        run: ./gradlew spotlessCheck
