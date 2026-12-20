@@ -669,7 +669,8 @@ class ScriptManager @Inject constructor(
                 )
             }
 
-            dialog = showOverlayDialog(context) {
+            // Launcher numbers can be typed, so this dialog needs the keyboard.
+            dialog = showOverlayDialog(context, acceptsTyping = true) {
                 setView(composeView.view)
 
                 setOnDismissListener {
