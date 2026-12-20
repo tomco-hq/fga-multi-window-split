@@ -1,5 +1,6 @@
 package io.github.fate_grand_automata.ui.fine_tune
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,18 +18,21 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.ui.DimmedIcon
 import io.github.fate_grand_automata.ui.FGAListItemColors
 import io.github.fate_grand_automata.ui.FGASliderColors
+import io.github.fate_grand_automata.ui.NumberField
 import io.github.fate_grand_automata.ui.dialog.FgaDialog
 import io.github.fate_grand_automata.ui.icon
 import io.github.fate_grand_automata.ui.prefs.remember
@@ -108,6 +112,22 @@ private fun FineTuneItem.ValueSlider(value: Int, onValueChange: (Int) -> Unit) {
     }
     val interactionSource = remember { MutableInteractionSource() }
     val colors = FGASliderColors()
+    var typing by remember { mutableStateOf(false) }
+
+    if (typing) {
+        NumberField(
+            value = value,
+            valueRange = valueRange,
+            // Snapped the slider's way, so a typed value always lands on a slider position.
+            onSubmit = {
+                onValueChange(snapToStep(it.toFloat()))
+                typing = false
+            },
+            onCancel = { typing = false },
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        )
+        return
+    }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -147,9 +167,11 @@ private fun FineTuneItem.ValueSlider(value: Int, onValueChange: (Int) -> Unit) {
         Text(
             valueRepresentation(snapToStep(sliderState.value)),
             style = MaterialTheme.typography.bodyLarge,
+            textDecoration = TextDecoration.Underline,
             modifier = Modifier
                 .padding(start = 16.dp)
-                .widthIn(min = 64.dp),
+                .widthIn(min = 64.dp)
+                .clickable(onClickLabel = stringResource(R.string.stepper_type_value)) { typing = true },
             textAlign = TextAlign.End,
         )
     }

@@ -245,7 +245,6 @@ fun battleLauncher(prefs: IPreferences, modifier: Modifier = Modifier): ScriptLa
                         },
                         valueRange = 0..999,
                         enabled = refillResources.isNotEmpty(),
-                        typeable = true,
                     )
                 }
             }
