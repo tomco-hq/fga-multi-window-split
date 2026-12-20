@@ -1,5 +1,6 @@
 package io.github.fate_grand_automata.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -16,9 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.ui.prefs.StatusWrapper
 
 @Composable
@@ -68,6 +72,8 @@ private fun DeltaButton(
  * @param enabled false disables both buttons and grays out the value
  * @param delta the amount added or subtracted per step
  * @param valueRepresentation the text shown for a value, e.g. with a unit
+ * @param typeable underlines the value; tapping it swaps the row for a [NumberField] on the
+ * phone's number pad
  */
 @Composable
 fun Stepper(
@@ -77,10 +83,26 @@ fun Stepper(
     enabled: Boolean = true,
     delta: Int = 1,
     valueRepresentation: (Int) -> String = { it.toString() },
+    typeable: Boolean = false,
 ) {
     var currentValue by remember(value) { mutableStateOf(value) }
+    var typing by remember { mutableStateOf(false) }
 
     val onCommit = { onValueChange(currentValue.coerceIn(valueRange)) }
+
+    if (typing && enabled) {
+        NumberField(
+            value = currentValue,
+            valueRange = valueRange,
+            onSubmit = {
+                currentValue = it
+                onValueChange(it)
+                typing = false
+            },
+            onCancel = { typing = false },
+        )
+        return
+    }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -98,7 +120,12 @@ fun Stepper(
         StatusWrapper(enabled = enabled) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.padding(horizontal = 5.dp),
+                modifier = Modifier
+                    .clickable(
+                        enabled = typeable && enabled,
+                        onClickLabel = stringResource(R.string.stepper_type_value),
+                    ) { typing = true }
+                    .padding(horizontal = 5.dp),
             ) {
                 // Invisible, only there to make the Box as wide as the widest value
                 for (end in listOf(valueRange.first, valueRange.last)) {
@@ -113,6 +140,7 @@ fun Stepper(
                 Text(
                     valueRepresentation(currentValue),
                     textAlign = TextAlign.Center,
+                    textDecoration = if (typeable) TextDecoration.Underline else null,
                 )
             }
         }

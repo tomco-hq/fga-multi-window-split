@@ -37,5 +37,6 @@
     <string name="p_crit_tiebreak_summary" translatable="false">Among cards of the same priority, plays the one with the highest crit chance first</string>
     <string name="p_debug_info_pane" translatable="false">Debug info pane</string>
     <string name="launcher_debug_info_pane" translatable="false">Info pane</string>
+    <string name="stepper_type_value" translatable="false">Type a value</string>
     <string name="p_debug_info_pane_summary" translatable="false">With debug mode, show the window and game area sizes in a pane you can drag while stopped or paused</string>
 </resources>
