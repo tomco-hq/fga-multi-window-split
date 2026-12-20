@@ -83,7 +83,7 @@ fun Stepper(
     enabled: Boolean = true,
     delta: Int = 1,
     valueRepresentation: (Int) -> String = { it.toString() },
-    typeable: Boolean = false,
+    typeable: Boolean = true,
 ) {
     var currentValue by remember(value) { mutableStateOf(value) }
     var typing by remember { mutableStateOf(false) }
