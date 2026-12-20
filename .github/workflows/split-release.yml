@@ -47,8 +47,28 @@ jobs:
           echo "FGA_VERSION_CODE=${{ github.run_number }}" >>${GITHUB_ENV}
           echo "FGA_VERSION_NAME=split-${{ github.run_number }}" >>${GITHUB_ENV}
 
+      # FGA Split's private signing key, from the repo's Actions secrets. Without it the build
+      # stops rather than signing with the public debug key, which couldn't update the app.
+      - name: Decode signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.FGA_SPLIT_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.FGA_SPLIT_KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASS" ]; then
+            echo "::error::Add the FGA_SPLIT_KEYSTORE_BASE64 and FGA_SPLIT_KEYSTORE_PASS secrets (tools/make_signing_key.py)."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/fga-split.p12"
+          echo "FGA_SPLIT_KEYSTORE=$RUNNER_TEMP/fga-split.p12" >>"$GITHUB_ENV"
+
       - name: Build APK
+        env:
+          FGA_SPLIT_KEYSTORE_PASS: ${{ secrets.FGA_SPLIT_KEYSTORE_PASS }}
         run: ./gradlew assembleCi --parallel
+
+      - name: Remove decoded key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/fga-split.p12"
 
       - name: Rename APK
         run: mv app/build/outputs/apk/ci/app-ci.apk fga-split-${{ github.run_number }}.apk

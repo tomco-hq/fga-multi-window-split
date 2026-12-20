@@ -50,6 +50,15 @@ android {
             keyAlias = "fgautomata"
             keyPassword = System.getenv("KEYSTORE_PASS")
         }
+        // FGA Split's own key. split-release.yml decodes it from the repo's Actions secrets, so
+        // nobody else can sign an update that installs over the app.
+        create("split") {
+            storeFile = System.getenv("FGA_SPLIT_KEYSTORE")?.let { file(it) }
+            storeType = "pkcs12"
+            storePassword = System.getenv("FGA_SPLIT_KEYSTORE_PASS")
+            keyAlias = "fga-split"
+            keyPassword = System.getenv("FGA_SPLIT_KEYSTORE_PASS")
+        }
     }
 
     buildTypes {
@@ -67,8 +76,14 @@ android {
         }
         create("ci") {
             initWith(getByName("release"))
-            applicationIdSuffix = ".debug"
-            signingConfig = signingConfigs.getByName("debug")
+            // Not upstream's ".debug": their pull-request builds share the public debug key and
+            // would otherwise install over FGA Split as an update.
+            applicationIdSuffix = ".split"
+            signingConfig = if (System.getenv("FGA_SPLIT_KEYSTORE") != null) {
+                signingConfigs.getByName("split")
+            } else {
+                signingConfigs.getByName("debug")
+            }
 
             ndk {
                 //noinspection ChromeOsAbiSupport
