@@ -1,6 +1,7 @@
 package io.github.fate_grand_automata.ui.launcher
 
 import android.content.Intent
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,15 +17,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.R
+import io.github.fate_grand_automata.prefs.core.GameAreaMode
 import io.github.fate_grand_automata.prefs.core.PrefsCore
 import io.github.fate_grand_automata.scripts.enums.ScriptModeEnum
 import io.github.fate_grand_automata.scripts.models.SkillUpgradeState
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.fate_grand_automata.ui.FgaScreen
+import io.github.fate_grand_automata.ui.SplitPresetChips
 import io.github.fate_grand_automata.ui.prefs.remember
 
 @Composable
@@ -60,6 +64,8 @@ fun ScriptLauncher(
             }
 
             HorizontalDivider()
+
+            LauncherSplitPresets(prefsCore) { onResponse(ScriptLauncherResponse.Reopen) }
 
             DebugControls(prefsCore)
 
@@ -103,6 +109,28 @@ fun ScriptLauncher(
             }
         }
     }
+}
+
+/**
+ * The split presets for the way the phone is held, shown when they're switched on in the settings and the
+ * game area is Custom. The game area is fixed when Play is pressed, so picking one reopens the launcher
+ * through [onPicked] to make it apply to this run.
+ */
+@Composable
+private fun LauncherSplitPresets(prefsCore: PrefsCore, onPicked: () -> Unit) {
+    val shown by prefsCore.launcherSplitPresets.remember()
+    val gameAreaMode by prefsCore.gameAreaMode.remember()
+
+    if (!shown || gameAreaMode != GameAreaMode.Custom) return
+
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+
+    SplitPresetChips(
+        prefs = prefsCore.gameOffsets(portrait),
+        portrait = portrait,
+        modifier = Modifier.padding(horizontal = 16.dp),
+        onPicked = onPicked,
+    )
 }
 
 /**

@@ -16,6 +16,7 @@ class ScriptLauncherResponseHandler @Inject constructor(private val prefs: IPref
     fun handle(resp: ScriptLauncherResponse) {
         prefs.scriptMode = when (resp) {
             ScriptLauncherResponse.Cancel -> return
+            ScriptLauncherResponse.Reopen -> return
 
             is ScriptLauncherResponse.FP -> {
                 prefs.shouldLimitFP = resp.limit != null

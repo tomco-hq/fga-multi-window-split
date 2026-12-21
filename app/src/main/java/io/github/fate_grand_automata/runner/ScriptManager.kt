@@ -468,8 +468,23 @@ class ScriptManager @Inject constructor(
 
             // Shown after releasing the reservation, so Play works again while it's open
             failure?.let { messageBox.show(it.title, it.message) }
+
+            if (reopenLauncher) {
+                reopenLauncher = false
+
+                // A split preset was picked in the launcher: fit the screenshots to it, as Play does
+                val matched = withContext(Dispatchers.Main) {
+                    screenshotServiceHolder.matchCurrentScreen()
+                    screenshotServiceHolder.screenshotService
+                }
+                matched?.let { startScript(context, it, componentBuilder) }
+            }
         }
     }
+
+    /** Set when the launcher closed because a split preset was picked in it, so it opens again. */
+    @Volatile
+    private var reopenLauncher = false
 
     private class StartFailure(val title: String, val message: String)
 
@@ -576,6 +591,11 @@ class ScriptManager @Inject constructor(
         val resp = scriptPicker(context, detectedMode, skillUpgradeState)
 
         uiStateHolder.isPlayButtonEnabled = true
+
+        if (resp is ScriptLauncherResponse.Reopen) {
+            reopenLauncher = true
+            return null
+        }
         launcherResponseHandler.handle(resp)
         if (resp is ScriptLauncherResponse.Skill) {
             skillUpgradeState.targetLevels = resp.targetLevels
