@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.prefs.core.GameAreaMode
 import io.github.fate_grand_automata.prefs.core.Pref
+import io.github.fate_grand_automata.prefs.core.PrefsCore
 import io.github.fate_grand_automata.shizuku.SHIZUKU_PERMISSION_REQUEST_CODE
 import io.github.fate_grand_automata.ui.Stepper
 import io.github.fate_grand_automata.ui.icon
