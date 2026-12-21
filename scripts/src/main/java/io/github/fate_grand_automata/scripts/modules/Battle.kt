@@ -8,6 +8,7 @@ import io.github.fate_grand_automata.scripts.models.ParsedCard
 import io.github.fate_grand_automata.scripts.models.Skill
 import io.github.fate_grand_automata.scripts.models.battle.BattleState
 import io.github.fate_grand_automata.scripts.prefs.IBattleConfig
+import io.github.lib_automata.Location
 import io.github.lib_automata.dagger.ScriptScope
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
@@ -69,6 +70,10 @@ class Battle @Inject constructor(
 
     fun performBattle() {
         prefs.waitBeforeTurn.wait()
+
+        // In a split screen, FGO needs a tap to become the active window again after the other window
+        // was used. This is the same empty spot Caster.use(np) taps after each NP.
+        (locations.battle.extraInfoWindowCloseClick - Location(0, 400)).click()
 
         onTurnStarted()
 

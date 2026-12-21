@@ -3,13 +3,11 @@ package io.github.fate_grand_automata.ui.settings
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Language
@@ -28,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -38,6 +37,8 @@ import io.github.fate_grand_automata.prefs.core.GameAreaMode
 import io.github.fate_grand_automata.prefs.core.Pref
 import io.github.fate_grand_automata.prefs.core.PrefsCore
 import io.github.fate_grand_automata.shizuku.SHIZUKU_PERMISSION_REQUEST_CODE
+import io.github.fate_grand_automata.ui.LANDSCAPE_SCREEN
+import io.github.fate_grand_automata.ui.SplitPresetChips
 import io.github.fate_grand_automata.ui.Stepper
 import io.github.fate_grand_automata.ui.icon
 import io.github.fate_grand_automata.ui.prefs.LanguagePref
@@ -45,8 +46,8 @@ import io.github.fate_grand_automata.ui.prefs.ListPreference
 import io.github.fate_grand_automata.ui.prefs.Preference
 import io.github.fate_grand_automata.ui.prefs.SwitchPreference
 import io.github.fate_grand_automata.ui.prefs.remember
+import io.github.fate_grand_automata.ui.splitScreen
 import io.github.fate_grand_automata.util.stringRes
-import io.github.lib_automata.Size
 import rikka.shizuku.Shizuku
 
 fun SettingsEntries.advancedGroup(vm: SettingsViewModel, goToFineTune: () -> Unit) {
@@ -148,7 +149,6 @@ fun SettingsEntries.advancedGroup(vm: SettingsViewModel, goToFineTune: () -> Uni
                         val heldInPortrait =
                             LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
                         var portrait by rememberSaveable(heldInPortrait) { mutableStateOf(heldInPortrait) }
-                        val screen = if (portrait) PORTRAIT_SCREEN else LANDSCAPE_SCREEN
                         val offsets = prefs.gameOffsets(portrait)
 
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -163,7 +163,8 @@ fun SettingsEntries.advancedGroup(vm: SettingsViewModel, goToFineTune: () -> Uni
                                 label = { Text(stringResource(R.string.p_game_area_portrait)) },
                             )
                         }
-                        SplitPresets(offsets, screen, if (portrait) PORTRAIT_PRESETS else LANDSCAPE_PRESETS)
+                        LauncherPresetsSwitch(prefs.launcherSplitPresets)
+                        SplitPresets(offsets, portrait)
                         offsets.left.customOffset(stringResource(R.string.p_game_area_custom_left))
                         offsets.right.customOffset(stringResource(R.string.p_game_area_custom_right))
                         offsets.top.customOffset(stringResource(R.string.p_game_area_custom_top))
@@ -216,80 +217,17 @@ private fun Pref<Int>.customOffset(text: String) {
     }
 }
 
-/** Size of the Galaxy Z Fold 6 inner screen, the only phone this build is made for. */
-private val LANDSCAPE_SCREEN = Size(2160, 1856)
-private val PORTRAIT_SCREEN = Size(1856, 2160)
-
-/** A height of the top split-screen window, in pixels. */
-private class SplitPreset(val label: String, val windowHeight: Int)
-
-/**
- * Max and Min were measured from screenshots of the divider dragged to each end, so they can be a few
- * pixels off.
- */
-private val LANDSCAPE_PRESETS = listOf(
-    SplitPreset("Max", 1279),
-    SplitPreset("16:9", LANDSCAPE_SCREEN.width * 9 / 16),
-    SplitPreset("50%", LANDSCAPE_SCREEN.height / 2),
-    SplitPreset("21:9", ultraWideHeight(LANDSCAPE_SCREEN)),
-    SplitPreset("Min", 563),
-)
-
-private val PORTRAIT_PRESETS = listOf(
-    SplitPreset("Max", 1583),
-    SplitPreset("50%", PORTRAIT_SCREEN.height / 2),
-    SplitPreset("16:9", PORTRAIT_SCREEN.width * 9 / 16),
-    SplitPreset("21:9", ultraWideHeight(PORTRAIT_SCREEN)),
-    SplitPreset("Min", 563),
-)
-
-/**
- * The lowest window that is still no wider than 21:9, the widest layout FGO fills without side bars.
- * Rounded up, because a pixel lower already counts as wider than 21:9.
- */
-private fun ultraWideHeight(screen: Size) = (screen.width * 9 + 20) / 21
-
-private data class Offsets(val left: Int, val top: Int, val right: Int, val bottom: Int)
-
-/**
- * The offsets for FGO in a top window [windowHeight] pixels tall on [screen]: the whole window.
- *
- * FGO's own bars are left in on purpose. It draws 16:9 up to 18:9 windows, stretches its layout to the
- * full width up to 21:9 and draws 21:9 with blue side bars beyond that. The game area works all three
- * out from the window's shape, so cutting the bars off here would make it guess the wrong layout.
- */
-private fun offsetsFor(screen: Size, windowHeight: Int) =
-    Offsets(left = 0, top = 0, right = 0, bottom = screen.height - windowHeight)
-
 @Composable
-private fun SplitPresets(prefs: PrefsCore.GameOffsets, screen: Size, presets: List<SplitPreset>) {
+private fun SplitPresets(prefs: PrefsCore.GameOffsets, portrait: Boolean) {
     val left by prefs.left.remember()
     val top by prefs.top.remember()
     val right by prefs.right.remember()
     val bottom by prefs.bottom.remember()
-    val current = Offsets(left, top, right, bottom)
+    val screen = splitScreen(portrait)
 
     Column {
         Text(stringResource(R.string.p_game_area_split_presets), style = MaterialTheme.typography.labelLarge)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-        ) {
-            presets.forEach { preset ->
-                val offsets = offsetsFor(screen, preset.windowHeight)
-
-                FilterChip(
-                    selected = current == offsets,
-                    onClick = {
-                        prefs.left.set(offsets.left)
-                        prefs.top.set(offsets.top)
-                        prefs.right.set(offsets.right)
-                        prefs.bottom.set(offsets.bottom)
-                    },
-                    label = { Text(preset.label) },
-                )
-            }
-        }
+        SplitPresetChips(prefs, portrait)
         Text(
             stringResource(
                 R.string.p_game_area_split_presets_current,
@@ -298,6 +236,21 @@ private fun SplitPresets(prefs: PrefsCore.GameOffsets, screen: Size, presets: Li
             ),
             style = MaterialTheme.typography.bodySmall,
         )
+    }
+}
+
+/** Whether the script launcher shows the presets too, so the window can be changed beside the game. */
+@Composable
+private fun LauncherPresetsSwitch(pref: Pref<Boolean>) {
+    var checked by pref.remember()
+
+    Row(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(stringResource(R.string.p_launcher_split_presets))
+        Switch(checked = checked, onCheckedChange = { checked = it })
     }
 }
 

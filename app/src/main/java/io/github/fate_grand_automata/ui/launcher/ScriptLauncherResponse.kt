@@ -13,6 +13,9 @@ sealed class ScriptLauncherResponse {
 
     data object ServantEnhancement : ScriptLauncherResponse()
 
+    /** A split preset was picked: close, fit the screenshots to the new game area and open the launcher again. */
+    data object Reopen : ScriptLauncherResponse()
+
     /**
      * Starts the skill upgrade with the levels chosen in the launcher.
      *
