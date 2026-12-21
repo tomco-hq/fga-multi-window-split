@@ -72,8 +72,9 @@ class Battle @Inject constructor(
         prefs.waitBeforeTurn.wait()
 
         // In a split screen, FGO needs a tap to become the active window again after the other window
-        // was used. This is the same empty spot Caster.use(np) taps after each NP.
-        (locations.battle.extraInfoWindowCloseClick - Location(0, 400)).click()
+        // was used. It is 300 px further in than the spot Caster.use(np) taps after each NP, because on
+        // the command screen that spot sits between Battle Menu and Master Skill.
+        (locations.battle.extraInfoWindowCloseClick - Location(300, 400)).click()
 
         onTurnStarted()
 
