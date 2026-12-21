@@ -36,8 +36,7 @@ import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.prefs.core.GameAreaMode
 import io.github.fate_grand_automata.prefs.core.Pref
-import io.github.fate_grand_automata.prefs.core.PrefsCore
-import io.github.fate_grand_automata.root.SuperUser
+import io.github.fate_grand_automata.shizuku.SHIZUKU_PERMISSION_REQUEST_CODE
 import io.github.fate_grand_automata.ui.Stepper
 import io.github.fate_grand_automata.ui.icon
 import io.github.fate_grand_automata.ui.prefs.LanguagePref
@@ -49,9 +48,11 @@ import io.github.fate_grand_automata.util.stringRes
 import io.github.lib_automata.Size
 import rikka.shizuku.Shizuku
 
-fun SettingsEntries.advancedGroup(prefs: PrefsCore, goToFineTune: () -> Unit) {
+fun SettingsEntries.advancedGroup(vm: SettingsViewModel, goToFineTune: () -> Unit) {
+    val prefs = vm.prefsCore
+
     item {
-        LanguagePref().ListPreference(
+        remember { LanguagePref() }.ListPreference(
             title = stringResource(R.string.p_app_language),
             hint = stringResource(R.string.p_app_language_summary),
             icon = icon(Icons.Default.Language),
@@ -111,7 +112,7 @@ fun SettingsEntries.advancedGroup(prefs: PrefsCore, goToFineTune: () -> Unit) {
     }
 
     item {
-        RootForScreenshots(prefs.useRootForScreenshots)
+        RootForScreenshots(vm)
     }
 
     item {
@@ -299,43 +300,29 @@ private fun SplitPresets(prefs: PrefsCore.GameOffsets, screen: Size, presets: Li
     }
 }
 
-private fun hasRootAccess() = try {
-    SuperUser().close()
-    true
-} catch (e: Exception) {
-    false
-}
-
 @Composable
-private fun RootForScreenshots(pref: Pref<Boolean>) {
-    var state by pref.remember()
-    var enabled by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf(false) }
+private fun RootForScreenshots(vm: SettingsViewModel) {
+    var state by vm.prefsCore.useRootForScreenshots.remember()
+    val askingForRoot by vm.askingForRoot
+    var rootDenied by vm.rootDenied
 
-    val action: (Boolean) -> Unit = {
-        error = false
-        enabled = false
-        try {
-            when {
-                !it -> state = false
-                hasRootAccess() -> state = true
-                else -> error = true
-            }
-        } finally {
-            enabled = true
+    val action: (Boolean) -> Unit = { enable ->
+        if (enable) {
+            vm.enableRootScreenshots()
+        } else {
+            rootDenied = false
+            state = false
         }
     }
 
     PermissionSwitch(
         title = stringResource(R.string.p_root_screenshot),
-        summary = stringResource(if (error) R.string.root_failed else R.string.p_root_screenshot_summary),
+        summary = stringResource(if (rootDenied) R.string.root_failed else R.string.p_root_screenshot_summary),
         checked = state,
         onCheckedChange = action,
-        enabled = enabled,
+        enabled = !askingForRoot,
     )
 }
-
-private const val SHIZUKU_PERMISSION_REQUEST_CODE = 1
 
 /**
  * Only turns on once Shizuku is running and has granted FGA its permission, asking for it if
