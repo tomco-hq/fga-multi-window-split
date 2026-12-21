@@ -16,8 +16,10 @@ down at exit (including explicitly closing the Tesseract `OcrService` and the
 `ScreenshotManager`; `AutoBattle` closes its own per-run images). Consequences:
 
 - `ScriptScope` singletons (`Locations`, `ScriptAreaTransforms`, `ScreenshotManager`,
-  `FgoAutomataApi`, …) are recreated per run, so screen-geometry values are computed once
-  per run and cached.
+  `FgoAutomataApi`, …) are recreated per run. Screen-geometry values are cached too, but in
+  this fork a run can be refitted when the phone is turned: `ScriptManager.resume()` calls
+  `RefittableGameAreaManager.refit()`, and `LocationsProvider` then makes new `Locations`. So
+  read `locations` when you need it; never keep one of its values in a field.
 - Adding a new script mode means: entry point class in `scripts/.../entrypoints/`, a getter
   on `ScriptEntryPoint`, a `ScriptModeEnum` value, and a branch in
   `ScriptManager.getEntryPoint`.

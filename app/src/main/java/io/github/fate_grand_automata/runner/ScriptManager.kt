@@ -15,7 +15,10 @@ import io.github.fate_grand_automata.di.script.ScriptComponent
 import io.github.fate_grand_automata.di.script.ScriptComponentBuilder
 import io.github.fate_grand_automata.di.script.ScriptEntryPoint
 import io.github.fate_grand_automata.di.service.ServiceCoroutineScope
+import io.github.fate_grand_automata.prefs.core.GameAreaMode
 import io.github.fate_grand_automata.prefs.core.PrefsCore
+import io.github.fate_grand_automata.scripts.FgoGameAreaManager
+import io.github.fate_grand_automata.scripts.RefittableGameAreaManager
 import io.github.fate_grand_automata.scripts.entrypoints.AutoBattle
 import io.github.fate_grand_automata.scripts.entrypoints.AutoCEBomb
 import io.github.fate_grand_automata.scripts.entrypoints.AutoFriendGacha
@@ -38,8 +41,10 @@ import io.github.fate_grand_automata.ui.highlight.GameAreaDebugInfo
 import io.github.fate_grand_automata.ui.highlight.HighlightManager
 import io.github.fate_grand_automata.ui.launcher.ScriptLauncher
 import io.github.fate_grand_automata.ui.launcher.ScriptLauncherResponse
+import io.github.fate_grand_automata.ui.runner.ResumeAfterTurn
 import io.github.fate_grand_automata.ui.runner.ScriptRunnerUIState
 import io.github.fate_grand_automata.ui.runner.ScriptRunnerUIStateHolder
+import io.github.fate_grand_automata.ui.splitPresetsOfKind
 import io.github.fate_grand_automata.ui.support_img_namer.showSupportImageNamer
 import io.github.fate_grand_automata.util.DisplayHelper
 import io.github.fate_grand_automata.util.FakedComposeView
@@ -55,6 +60,8 @@ import io.github.fate_grand_automata.util.showOverlayDialog
 import io.github.lib_automata.EntryPoint
 import io.github.lib_automata.GameAreaManager
 import io.github.lib_automata.PlatformImpl
+import io.github.lib_automata.Region
+import io.github.lib_automata.ScreenshotManager
 import io.github.lib_automata.ScreenshotService
 import io.github.lib_automata.ScriptAbortException
 import kotlinx.coroutines.CoroutineScope
@@ -101,6 +108,22 @@ class ScriptManager @Inject constructor(
     @Volatile
     private var runResources: List<AutoCloseable> = emptyList()
 
+    /** The parts of the current run that depend on the size of FGO's window. */
+    private class RunGeometry(val gameAreaManager: RefittableGameAreaManager, val screenshots: ScreenshotManager) {
+        /** Only while the script isn't searching or tapping, see [RefittableGameAreaManager.refit]. */
+        fun refit(window: Region) {
+            if (gameAreaManager.refit(window.size)) {
+                // Shows the screen before it turned, and a search may be about to use it again
+                screenshots.close()
+            }
+        }
+    }
+
+    @Volatile
+    private var runGeometry: RunGeometry? = null
+
+    private var resumeDialog: DialogInterface? = null
+
     /**
      * Set while [startScript] prepares a run. [scriptState] stays [ScriptState.Stopped] until the
      * script thread starts, and the play button is enabled again before that.
@@ -111,6 +134,7 @@ class ScriptManager @Inject constructor(
     fun releaseRunResources() {
         val resources = runResources
         runResources = emptyList()
+        runGeometry = null
 
         for (resource in resources) {
             runCatching { resource.close() }
@@ -363,13 +387,16 @@ class ScriptManager @Inject constructor(
         Toggle,
     }
 
-    fun pause(action: PauseAction): Boolean {
+    /**
+     * @param beforeContinuing when this resumes the script, runs on its thread before its next step
+     */
+    fun pause(action: PauseAction, beforeContinuing: (() -> Unit)? = null): Boolean {
         scriptState.let { state ->
             if (state is ScriptState.Started) {
                 if (state.paused && action != PauseAction.Pause) {
                     uiStateHolder.uiState = ScriptRunnerUIState.Running
                     highlightManager.setInfoDraggable(false)
-                    state.entryPoint.exitManager.resume()
+                    state.entryPoint.exitManager.resume(beforeContinuing)
 
                     state.paused = false
 
@@ -387,6 +414,111 @@ class ScriptManager @Inject constructor(
         }
 
         return false
+    }
+
+    /**
+     * Carries on with the paused script. After the screen turned, this first asks which split preset FGO is
+     * in now, if presets are shown in the launcher: the one saved for this orientation may be an old one.
+     */
+    fun resume() {
+        val state = scriptState as? ScriptState.Started ?: return
+        val geometry = runGeometry
+
+        if (!state.paused || resumeDialog != null) return
+
+        val asksForPreset = prefsCore.launcherSplitPresets.get() &&
+            prefsCore.gameAreaMode.get() == GameAreaMode.Custom &&
+            !screenshotServiceHolder.isForCurrentScreen()
+
+        if (geometry != null && asksForPreset) {
+            showResumeDialog(geometry)
+        } else {
+            fitAndResume(geometry)
+        }
+    }
+
+    private fun showResumeDialog(geometry: RunGeometry) {
+        val composeView = FakedComposeView(service) {
+            ResumeAfterTurn(
+                prefsCore = prefsCore,
+                portrait = isPortrait(),
+                wideLayout = geometry.gameAreaManager.isWide,
+                onPicked = { redrawGameArea() },
+                onStayPaused = { resumeDialog?.dismiss() },
+                onContinue = {
+                    resumeDialog?.dismiss()
+                    fitAndResume(geometry)
+                },
+            )
+        }
+
+        resumeDialog = showOverlayDialog(service) {
+            setView(composeView.view)
+
+            setOnDismissListener {
+                composeView.close()
+                resumeDialog = null
+            }
+        }
+    }
+
+    /**
+     * Fits screenshots and the run to the screen and offsets as they are now, then resumes. Stays paused if
+     * the run can't carry on in that window.
+     */
+    private fun fitAndResume(geometry: RunGeometry?) {
+        val window = currentWindow()
+
+        if (window == null) {
+            showStillPaused(context.getString(R.string.resume_area_off_screen))
+            return
+        }
+
+        /* FGO's other layout moves every button, and the servant portraits this run tells servants apart by
+           would no longer match. */
+        if (geometry != null && window.size.isWide() != geometry.gameAreaManager.isWide) {
+            val fitting = splitPresetsOfKind(isPortrait(), geometry.gameAreaManager.isWide)
+                .joinToString { it.label }
+
+            showStillPaused(context.getString(R.string.resume_other_layout, fitting))
+            return
+        }
+
+        screenshotServiceHolder.matchCurrentScreen()
+        redrawGameArea()
+        pause(PauseAction.Resume, beforeContinuing = { geometry?.refit(window) })
+    }
+
+    private fun showStillPaused(message: String) {
+        scope.launch { messageBox.show(context.getString(R.string.script_paused), message) }
+    }
+
+    private fun isPortrait() = displayHelper.metrics.let { it.widthPixels < it.heightPixels }
+
+    /** Where FGO's window is according to the offsets, or null if they leave nothing of this screen. */
+    private fun currentWindow(): Region? = try {
+        platformImpl.windowRegion
+    } catch (e: IllegalArgumentException) {
+        Timber.w(e, "The game area doesn't fit this screen")
+        null
+    }
+
+    /**
+     * Call when the screen may have turned: closes a question that was about the old orientation, and moves
+     * the debug outlines along so the new area can be checked before resuming.
+     */
+    fun onScreenConfigChanged() {
+        resumeDialog?.dismiss()
+
+        // A running script keeps the area it has, whatever was changed in the settings since
+        val isRunning = (scriptState as? ScriptState.Started)?.paused == false
+        if (!isRunning) redrawGameArea()
+    }
+
+    private fun redrawGameArea() {
+        val window = currentWindow() ?: return
+
+        showGameAreaInfo(FgoGameAreaManager(window.size) { window.location })
     }
 
     /**
@@ -519,7 +651,9 @@ class ScriptManager @Inject constructor(
             add("Window (dashed): ${window.width} × ${window.height} at ${window.x}, ${window.y}, about $ninths:9")
             add(layout)
             add(gameAreaText)
-            if (preparedSize != null && preparedSize != window.size) {
+            // A paused run's screenshots are only fitted when it resumes
+            val waitsForResume = (scriptState as? ScriptState.Started)?.paused == true
+            if (preparedSize != null && preparedSize != window.size && !waitsForResume) {
                 add("! Screenshots are set up for ${preparedSize.width} × ${preparedSize.height}: restart the overlay")
             }
         }
@@ -568,8 +702,11 @@ class ScriptManager @Inject constructor(
             AutoCloseable(screenshotService::releaseBetweenRuns),
         )
 
+        val geometry = RunGeometry(hiltEntryPoint.gameAreaManager(), hiltEntryPoint.screenshotManager())
+        runGeometry = geometry
+
         // Also without debug mode, so turning it on mid-session shows the last run's info right away
-        showGameAreaInfo(hiltEntryPoint.gameAreaManager())
+        showGameAreaInfo(geometry.gameAreaManager)
 
         /*
          * Screen detection needs a screenshot, which can fail when the projection never
@@ -605,6 +742,13 @@ class ScriptManager @Inject constructor(
             // Before the script's first tap, so taps on the game under the info pane get through
             highlightManager.setInfoDraggable(false)
             delay(500.milliseconds)
+
+            // The phone may have been turned while the launcher was open
+            withContext(Dispatchers.Main) {
+                screenshotServiceHolder.matchCurrentScreen()
+                currentWindow()?.let { geometry.refit(it) }
+            }
+
             runEntryPoint(
                 screenshotService = screenshotService,
                 entryPointProvider = { getEntryPoint(hiltEntryPoint) },
@@ -617,6 +761,7 @@ class ScriptManager @Inject constructor(
     fun stopScript() {
         scriptState.let { state ->
             if (state is ScriptState.Started) {
+                resumeDialog?.dismiss()
                 uiStateHolder.isPlayButtonEnabled = false
                 scriptState = ScriptState.Stopping(state)
                 state.entryPoint.stop()
