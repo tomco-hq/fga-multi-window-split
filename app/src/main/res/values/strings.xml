@@ -34,6 +34,13 @@
     <string name="p_game_area_landscape" translatable="false">Landscape</string>
     <string name="p_game_area_portrait" translatable="false">Portrait</string>
     <string name="script_stopped_screen_changed" translatable="false">Script stopped: the screen turned or changed size. Start it again.</string>
+    <string name="script_paused_screen_turned" translatable="false">Script paused: the screen turned. Set the split, then tap ▶.</string>
+    <string name="resume_after_turn_title" translatable="false">Which split is FGO in now?</string>
+    <string name="resume_after_turn_hint" translatable="false">Greyed-out presets switch FGO to its other layout, where this run can\'t carry on.</string>
+    <string name="resume_after_turn_stay_paused" translatable="false">Stay paused</string>
+    <string name="resume_after_turn_continue" translatable="false">Continue</string>
+    <string name="resume_other_layout" translatable="false">The saved game area switches FGO to its other layout, where this run can\'t carry on. Presets that fit: %1$s. Change it, then tap ▶ again.</string>
+    <string name="resume_area_off_screen" translatable="false">The game area doesn\'t fit this screen. Unfold or turn the phone, then tap ▶ again.</string>
     <string name="p_crit_tiebreak" translatable="false" formatted="false">Highest crit % first</string>
     <string name="p_crit_tiebreak_summary" translatable="false">Among cards of the same priority, plays the one with the highest crit chance first</string>
     <string name="p_debug_info_pane" translatable="false">Debug info pane</string>

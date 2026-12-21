@@ -2,6 +2,7 @@ package io.github.fate_grand_automata.di.script
 
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
+import io.github.fate_grand_automata.scripts.RefittableGameAreaManager
 import io.github.fate_grand_automata.scripts.entrypoints.AutoBattle
 import io.github.fate_grand_automata.scripts.entrypoints.AutoCEBomb
 import io.github.fate_grand_automata.scripts.entrypoints.AutoDetect
@@ -12,7 +13,6 @@ import io.github.fate_grand_automata.scripts.entrypoints.AutoServantLevel
 import io.github.fate_grand_automata.scripts.entrypoints.AutoSkillUpgrade
 import io.github.fate_grand_automata.scripts.entrypoints.SupportImageMaker
 import io.github.fate_grand_automata.scripts.models.SkillUpgradeState
-import io.github.lib_automata.GameAreaManager
 import io.github.lib_automata.OcrService
 import io.github.lib_automata.ScreenshotManager
 
@@ -41,6 +41,6 @@ interface ScriptEntryPoint {
     /** Exposed so [ScriptComponent]'s cached screenshot can be released when the run ends. */
     fun screenshotManager(): ScreenshotManager
 
-    /** Exposed so debug mode can show the game area the run will search in. */
-    fun gameAreaManager(): GameAreaManager
+    /** Exposed so debug mode can show the game area, and so a paused run can be fitted to a turned screen. */
+    fun gameAreaManager(): RefittableGameAreaManager
 }

@@ -8,8 +8,8 @@ import io.github.fate_grand_automata.accessibility.AccessibilityGestures
 import io.github.fate_grand_automata.imaging.TesseractOcrService
 import io.github.fate_grand_automata.prefs.core.PrefsCore
 import io.github.fate_grand_automata.scripts.FgoAutomataApi
-import io.github.fate_grand_automata.scripts.FgoGameAreaManager
 import io.github.fate_grand_automata.scripts.IFgoAutomataApi
+import io.github.fate_grand_automata.scripts.RefittableGameAreaManager
 import io.github.fate_grand_automata.scripts.locations.IScriptAreaTransforms
 import io.github.fate_grand_automata.scripts.locations.ScriptAreaTransforms
 import io.github.fate_grand_automata.scripts.modules.RealSupportScreen
@@ -28,8 +28,8 @@ abstract class ScriptsModule {
     companion object {
         @ScriptScope
         @Provides
-        fun provideGameAreaManager(platformImpl: PlatformImpl): GameAreaManager = FgoGameAreaManager(
-            gameSizeWithBorders = platformImpl.windowRegion.size,
+        fun provideGameAreaManager(platformImpl: PlatformImpl) = RefittableGameAreaManager(
+            windowSize = platformImpl.windowRegion.size,
             offset = { platformImpl.windowRegion.location },
         )
 
@@ -41,6 +41,10 @@ abstract class ScriptsModule {
             shizukuGestures: Provider<ShizukuGestures>,
         ): GestureService = if (prefsCore.useShizuku.get()) shizukuGestures.get() else accessibilityGestures.get()
     }
+
+    @ScriptScope
+    @Binds
+    abstract fun gameAreaManager(gameAreaManager: RefittableGameAreaManager): GameAreaManager
 
     @ScriptScope
     @Binds

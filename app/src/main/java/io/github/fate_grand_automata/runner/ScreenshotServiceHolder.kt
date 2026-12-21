@@ -66,9 +66,14 @@ class ScreenshotServiceHolder @Inject constructor(
         val scaledDensity get() = (density / (scale ?: 1.0)).roundToInt()
     }
 
+    private fun currentScreen() = display.metrics.let { Size(it.widthPixels, it.heightPixels) }
+
+    /** False once the screen has turned or the phone was folded, until [matchCurrentScreen]. */
+    fun isForCurrentScreen() = screenshotService == null || currentScreen() == preparedScreenSize
+
     private fun plan(): Plan {
         val metrics = display.metrics
-        val screen = Size(metrics.widthPixels, metrics.heightPixels)
+        val screen = currentScreen()
         val gameSize = gameSize(screen)
         val scale = RealScale(
             gameAreaManager = FgoGameAreaManager(

@@ -103,13 +103,15 @@ class ScriptRunnerServiceController @Inject constructor(
     }
 
     fun onScreenConfigChanged() {
-        val running = scriptManager.scriptState is ScriptState.Started
+        val turned = !screenshotServiceHolder.isForCurrentScreen()
 
-        if (screenshotServiceHolder.matchCurrentScreen() && running) {
-            // The run worked out its game area when it started, so it would now tap in the wrong places
-            scriptManager.stopScript()
-            messages.toast(context.getString(R.string.script_stopped_screen_changed))
+        if (scriptManager.scriptState !is ScriptState.Started) {
+            screenshotServiceHolder.matchCurrentScreen()
+        } else if (turned) {
+            onScreenTurnedMidRun()
         }
+
+        scriptManager.onScreenConfigChanged()
 
         if (shouldDisplayPlayButton()) {
             overlay.show()
@@ -128,6 +130,21 @@ class ScriptRunnerServiceController @Inject constructor(
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * The run worked out its taps for the screen as it was, so it is held where it is. Resuming fits it to
+     * the new screen, and until then its screenshots are left alone too: turning back undoes everything.
+     */
+    private fun onScreenTurnedMidRun() {
+        if (prefs.useShizuku || prefs.useRootForScreenshots) {
+            // These can only start screenshots over, which would leave the run with the closed ones
+            scriptManager.stopScript()
+            screenshotServiceHolder.matchCurrentScreen()
+            messages.toast(context.getString(R.string.script_stopped_screen_changed))
+        } else if (scriptManager.pause(ScriptManager.PauseAction.Pause)) {
+            messages.toast(context.getString(R.string.script_paused_screen_turned))
         }
     }
 

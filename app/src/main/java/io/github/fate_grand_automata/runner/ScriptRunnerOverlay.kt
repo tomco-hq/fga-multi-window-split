@@ -155,8 +155,12 @@ class ScriptRunnerOverlay @Inject constructor(
 
     private fun act(action: ScriptRunnerUIAction) {
         when (action) {
-            ScriptRunnerUIAction.Pause, ScriptRunnerUIAction.Resume -> {
-                scriptManager.pause(ScriptManager.PauseAction.Toggle)
+            ScriptRunnerUIAction.Pause -> {
+                scriptManager.pause(ScriptManager.PauseAction.Pause)
+            }
+
+            ScriptRunnerUIAction.Resume -> {
+                scriptManager.resume()
             }
 
             ScriptRunnerUIAction.Start -> {

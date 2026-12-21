@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.prefs.core.PrefsCore
+import io.github.fate_grand_automata.scripts.isWide
 import io.github.fate_grand_automata.ui.prefs.remember
 import io.github.lib_automata.Size
 
@@ -45,6 +46,10 @@ private val PORTRAIT_PRESETS = listOf(
 
 fun splitPresets(portrait: Boolean) = if (portrait) PORTRAIT_PRESETS else LANDSCAPE_PRESETS
 
+/** The presets in which FGO uses its wide layout, or the ones in which it uses its 16:9 one. */
+fun splitPresetsOfKind(portrait: Boolean, wideLayout: Boolean) = splitPresets(portrait)
+    .filter { Size(splitScreen(portrait).width, it.windowHeight).isWide() == wideLayout }
+
 /**
  * The lowest window that is still no wider than 21:9, the widest layout FGO fills without side bars.
  * Rounded up, because a pixel lower already counts as wider than 21:9.
@@ -65,13 +70,14 @@ fun offsetsFor(screen: Size, windowHeight: Int) =
 
 /**
  * One chip per split preset for [portrait] or landscape. The chip matching the saved offsets is selected;
- * tapping one saves its offsets and then calls [onPicked].
+ * tapping one saves its offsets and then calls [onPicked]. Only the [enabled] ones can be tapped.
  */
 @Composable
 fun SplitPresetChips(
     prefs: PrefsCore.GameOffsets,
     portrait: Boolean,
     modifier: Modifier = Modifier,
+    enabled: (SplitPreset) -> Boolean = { true },
     onPicked: () -> Unit = {},
 ) {
     val left by prefs.left.remember()
@@ -98,6 +104,7 @@ fun SplitPresetChips(
                     onPicked()
                 },
                 label = { Text(preset.label) },
+                enabled = enabled(preset),
             )
         }
     }
