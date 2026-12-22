@@ -31,6 +31,10 @@
     <string name="p_game_area_split_presets_current" translatable="false">Game area: %1$d × %2$d px</string>
     <string name="p_launcher_split_presets" translatable="false">Presets in the launcher</string>
     <string name="launcher_open_fga" translatable="false">Open FGA</string>
+    <string name="p_mouse_in_fgo" translatable="false">Mouse in FGO</string>
+    <string name="p_mouse_in_fgo_summary" translatable="false">Left clicks, holds and drags of a Bluetooth mouse work in FGO like a finger. Only inside the game area set above, while the ▶ button is showing and no script is running.</string>
+    <string name="p_mouse_in_fgo_unsupported" translatable="false">Needs Android 14 or later</string>
+    <string name="mouse_in_fgo_on" translatable="false">Mouse: left clicks now tap in FGO</string>
     <string name="p_game_area_landscape" translatable="false">Landscape</string>
     <string name="p_game_area_portrait" translatable="false">Portrait</string>
     <string name="script_stopped_screen_changed" translatable="false">Script stopped: the screen turned or changed size. Start it again.</string>

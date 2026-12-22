@@ -5,6 +5,7 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ServiceScoped
 import io.github.fate_grand_automata.R
+import io.github.fate_grand_automata.accessibility.MouseInFgo
 import io.github.fate_grand_automata.di.service.ServiceCoroutineScope
 import io.github.fate_grand_automata.prefs.core.GameAreaMode
 import io.github.fate_grand_automata.prefs.core.PrefsCore
@@ -39,6 +40,7 @@ class ScriptRunnerServiceController @Inject constructor(
     private val messages: ScriptMessages,
     private val messageBox: ScriptRunnerMessageBox,
     private val shizukuConnection: ShizukuConnection,
+    private val mouseInFgo: MouseInFgo,
     @param:ServiceCoroutineScope private val scope: CoroutineScope,
 ) {
     private val screenOffReceiver = ScreenOffReceiver()
@@ -51,6 +53,7 @@ class ScriptRunnerServiceController @Inject constructor(
         scriptManager.releaseRunResourcesUnlessRunning()
         screenshotServiceHolder.close()
         shizukuConnection.disconnect()
+        mouseInFgo.stop()
 
         imageLoader.clearImageCache()
 
@@ -90,6 +93,8 @@ class ScriptRunnerServiceController @Inject constructor(
                 }
             }
         }
+
+        mouseInFgo.start()
 
         val willAskForToken = prefs.wantsMediaProjectionToken && !hasMediaProjectionToken
 
