@@ -46,6 +46,7 @@ class PrefsCore @Inject constructor(maker: PrefMaker, @param:ApplicationContext 
     val debugMode = maker.bool("debug_mode")
     val debugInfoPane = maker.bool("debug_info_pane", true)
     val launcherSplitPresets = maker.bool("launcher_split_presets")
+    val mouseInFgo = maker.bool("mouse_in_fgo")
     val autoStartService = maker.bool("auto_start_service")
     val checkForUpdates = maker.bool("check_for_updates", true)
 

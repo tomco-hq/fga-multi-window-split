@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.R
+import io.github.fate_grand_automata.accessibility.MouseInFgo
 import io.github.fate_grand_automata.prefs.core.GameAreaMode
 import io.github.fate_grand_automata.prefs.core.Pref
 import io.github.fate_grand_automata.prefs.core.PrefsCore
@@ -180,6 +181,21 @@ fun SettingsEntries.advancedGroup(vm: SettingsViewModel, goToFineTune: () -> Uni
             icon = icon(Icons.Default.Fullscreen),
             entries = GameAreaMode.entries
                 .associateWith { stringResource(it.stringRes) },
+        )
+    }
+
+    item {
+        val summary = if (MouseInFgo.isSupported) {
+            R.string.p_mouse_in_fgo_summary
+        } else {
+            R.string.p_mouse_in_fgo_unsupported
+        }
+
+        prefs.mouseInFgo.SwitchPreference(
+            title = stringResource(R.string.p_mouse_in_fgo),
+            summary = stringResource(summary),
+            icon = icon(R.drawable.ic_click),
+            enabled = MouseInFgo.isSupported,
         )
     }
 

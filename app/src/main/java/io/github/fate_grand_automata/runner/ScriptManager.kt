@@ -10,6 +10,7 @@ import dagger.hilt.EntryPoints
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ServiceScoped
 import io.github.fate_grand_automata.R
+import io.github.fate_grand_automata.accessibility.MouseInFgo
 import io.github.fate_grand_automata.accessibility.TapperService
 import io.github.fate_grand_automata.di.script.ScriptComponent
 import io.github.fate_grand_automata.di.script.ScriptComponentBuilder
@@ -96,6 +97,7 @@ class ScriptManager @Inject constructor(
     private val platformImpl: PlatformImpl,
     private val screenshotServiceHolder: ScreenshotServiceHolder,
     private val displayHelper: DisplayHelper,
+    private val mouseInFgo: MouseInFgo,
 ) {
     var scriptState: ScriptState = ScriptState.Stopped
         private set
@@ -200,7 +202,7 @@ class ScriptManager @Inject constructor(
 
     private fun onScriptExit(e: Exception) = scope.launch {
         uiStateHolder.uiState = ScriptRunnerUIState.Idle
-        highlightManager.setInfoDraggable(true)
+        setScriptTapping(false)
         uiStateHolder.isPlayButtonEnabled = false
         imageLoader.clearSupportCache()
 
@@ -381,6 +383,12 @@ class ScriptManager @Inject constructor(
         ScriptModeEnum.Skill -> entryPoint.skill()
     }
 
+    /** While a script taps, the info pane and the mouse stay out of its way. */
+    private fun setScriptTapping(tapping: Boolean) {
+        highlightManager.setInfoDraggable(!tapping)
+        mouseInFgo.setScriptTapping(tapping)
+    }
+
     enum class PauseAction {
         Pause,
         Resume,
@@ -395,7 +403,7 @@ class ScriptManager @Inject constructor(
             if (state is ScriptState.Started) {
                 if (state.paused && action != PauseAction.Pause) {
                     uiStateHolder.uiState = ScriptRunnerUIState.Running
-                    highlightManager.setInfoDraggable(false)
+                    setScriptTapping(true)
                     state.entryPoint.exitManager.resume(beforeContinuing)
 
                     state.paused = false
@@ -404,7 +412,7 @@ class ScriptManager @Inject constructor(
                 } else if (!state.paused && action != PauseAction.Resume) {
                     state.entryPoint.exitManager.pause()
                     uiStateHolder.uiState = ScriptRunnerUIState.Paused(state.entryPoint.pausedStatus())
-                    highlightManager.setInfoDraggable(true)
+                    setScriptTapping(false)
 
                     state.paused = true
 
@@ -486,7 +494,17 @@ class ScriptManager @Inject constructor(
 
         screenshotServiceHolder.matchCurrentScreen()
         redrawGameArea()
-        pause(PauseAction.Resume, beforeContinuing = { geometry?.refit(window) })
+
+        val mouseWasHeld = mouseInFgo.isHeld
+        pause(
+            PauseAction.Resume,
+            beforeContinuing = {
+                geometry?.refit(window)
+
+                // Handing the mouse back could cut off a tap that comes right after it
+                if (mouseWasHeld) Thread.sleep(MouseInFgo.HANDOVER_MILLIS)
+            },
+        )
     }
 
     private fun showStillPaused(message: String) {
@@ -740,7 +758,7 @@ class ScriptManager @Inject constructor(
 
         if (resp !is ScriptLauncherResponse.Cancel) {
             // Before the script's first tap, so taps on the game under the info pane get through
-            highlightManager.setInfoDraggable(false)
+            setScriptTapping(true)
             delay(500.milliseconds)
 
             // The phone may have been turned while the launcher was open
@@ -771,7 +789,7 @@ class ScriptManager @Inject constructor(
 
     private suspend fun runEntryPoint(screenshotService: ScreenshotService, entryPointProvider: () -> EntryPoint) {
         if (scriptState !is ScriptState.Stopped) {
-            highlightManager.setInfoDraggable(true)
+            setScriptTapping(false)
             return
         }
 
