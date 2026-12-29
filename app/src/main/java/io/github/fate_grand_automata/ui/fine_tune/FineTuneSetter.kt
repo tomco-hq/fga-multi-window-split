@@ -118,13 +118,11 @@ private fun FineTuneItem.ValueSlider(value: Int, onValueChange: (Int) -> Unit) {
         NumberField(
             value = value,
             valueRange = valueRange,
-            // Snapped the slider's way, so a typed value always lands on a slider position.
-            onSubmit = {
-                onValueChange(snapToStep(it.toFloat()))
-                typing = false
-            },
-            onCancel = { typing = false },
+            onValueChange = onValueChange,
+            onClose = { typing = false },
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            // Snapped the slider's way, so a typed value always lands on a slider position.
+            snap = { snapToStep(it.toFloat()) },
         )
         return
     }

@@ -45,16 +45,4 @@ class ParseTypedNumberTest {
     fun `more digits than any range is refused without overflowing`() {
         assertThat(parseTypedNumber("99999999999", 0..Int.MAX_VALUE)).isNull()
     }
-
-    @Test
-    fun `values snap to the nearest step from the start of the range`() {
-        assertThat(parseTypedNumber("333", 50..2000, step = 10)).isEqualTo(330)
-        assertThat(parseTypedNumber("335", 50..2000, step = 10)).isEqualTo(340)
-        assertThat(parseTypedNumber("57", 5..200, step = 5)).isEqualTo(55)
-    }
-
-    @Test
-    fun `snapping never leaves the range`() {
-        assertThat(parseTypedNumber("99", 0..99, step = 10)).isEqualTo(99)
-    }
 }

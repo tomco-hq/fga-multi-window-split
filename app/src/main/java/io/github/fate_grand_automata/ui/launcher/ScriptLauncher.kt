@@ -14,11 +14,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withCompositionLocal
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.R
@@ -28,6 +31,8 @@ import io.github.fate_grand_automata.scripts.enums.ScriptModeEnum
 import io.github.fate_grand_automata.scripts.models.SkillUpgradeState
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.fate_grand_automata.ui.FgaScreen
+import io.github.fate_grand_automata.ui.InvalidNumbers
+import io.github.fate_grand_automata.ui.LocalInvalidNumbers
 import io.github.fate_grand_automata.ui.SplitPresetChips
 import io.github.fate_grand_automata.ui.prefs.remember
 
@@ -39,6 +44,9 @@ fun ScriptLauncher(
     prefsCore: PrefsCore,
     skillUpgradeState: SkillUpgradeState,
 ) {
+    val invalidNumbers = remember { InvalidNumbers() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+
     FgaScreen {
         Column(
             modifier = Modifier
@@ -46,21 +54,23 @@ fun ScriptLauncher(
         ) {
             val modifier = Modifier.weight(1f)
 
-            val responseBuilder = when (scriptMode) {
-                ScriptModeEnum.Battle, ScriptModeEnum.SupportImageMaker ->
-                    battleLauncher(prefs, modifier)
+            val responseBuilder = withCompositionLocal(LocalInvalidNumbers provides invalidNumbers) {
+                when (scriptMode) {
+                    ScriptModeEnum.Battle, ScriptModeEnum.SupportImageMaker ->
+                        battleLauncher(prefs, modifier)
 
-                ScriptModeEnum.FP -> fpLauncher(prefs, modifier)
+                    ScriptModeEnum.FP -> fpLauncher(prefs, modifier)
 
-                ScriptModeEnum.Lottery -> lotteryLauncher(prefs, modifier)
+                    ScriptModeEnum.Lottery -> lotteryLauncher(prefs, modifier)
 
-                ScriptModeEnum.PresentBox -> giftBoxLauncher(prefs, modifier)
+                    ScriptModeEnum.PresentBox -> giftBoxLauncher(prefs, modifier)
 
-                ScriptModeEnum.CEBomb -> ceBombLauncher(prefs, modifier)
+                    ScriptModeEnum.CEBomb -> ceBombLauncher(prefs, modifier)
 
-                ScriptModeEnum.ServantLevel -> servantLevelLauncher(prefsCore.servantEnhancement, modifier)
+                    ScriptModeEnum.ServantLevel -> servantLevelLauncher(prefsCore.servantEnhancement, modifier)
 
-                ScriptModeEnum.Skill -> skillLauncher(skillUpgradeState, modifier)
+                    ScriptModeEnum.Skill -> skillLauncher(skillUpgradeState, modifier)
+                }
             }
 
             HorizontalDivider()
@@ -100,8 +110,14 @@ fun ScriptLauncher(
                     }
 
                     TextButton(
-                        onClick = { onResponse(responseBuilder.build()) },
-                        enabled = responseBuilder.canBuild(),
+                        onClick = {
+                            if (!invalidNumbers.showFirst()) {
+                                keyboardController?.hide()
+                                onResponse(responseBuilder.build())
+                            }
+                        },
+                        // Stays on for a number that isn't allowed, to take the user to it
+                        enabled = responseBuilder.canBuild() || invalidNumbers.any,
                     ) {
                         Text(stringResource(android.R.string.ok))
                     }

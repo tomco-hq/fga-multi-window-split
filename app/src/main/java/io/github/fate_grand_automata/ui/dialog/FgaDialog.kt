@@ -42,6 +42,8 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.ui.DimmedIcon
+import io.github.fate_grand_automata.ui.InvalidNumbers
+import io.github.fate_grand_automata.ui.LocalInvalidNumbers
 import io.github.fate_grand_automata.ui.VectorIcon
 import io.github.fate_grand_automata.util.toggle
 
@@ -67,6 +69,7 @@ class FgaDialog private constructor(initialVisibility: Boolean = false) {
     }
 
     private var visible by mutableStateOf(initialVisibility)
+    private val invalidNumbers = InvalidNumbers()
 
     fun show() {
         visible = true
@@ -139,8 +142,10 @@ class FgaDialog private constructor(initialVisibility: Boolean = false) {
             if (showOk) {
                 TextButton(
                     onClick = {
-                        onSubmit()
-                        hide()
+                        if (!invalidNumbers.showFirst()) {
+                            onSubmit()
+                            hide()
+                        }
                     },
                     enabled = okEnabled,
                 ) {
@@ -179,7 +184,10 @@ class FgaDialog private constructor(initialVisibility: Boolean = false) {
                             .fillMaxWidth()
                             .padding(bottom = 8.dp),
                     ) {
-                        CompositionLocalProvider(LocalDialogColumn provides this) {
+                        CompositionLocalProvider(
+                            LocalDialogColumn provides this,
+                            LocalInvalidNumbers provides invalidNumbers,
+                        ) {
                             this@FgaDialog.content()
                         }
                     }

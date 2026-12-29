@@ -67,7 +67,8 @@ private fun DeltaButton(
  * when the number of digits changes.
  *
  * @param value the value to show; the stepper keeps its own copy while a button is held
- * @param onValueChange called once a button is released, not for every step while it is held
+ * @param onValueChange called once a button is released, not for every step while it is held, and
+ * for every allowed number while typing
  * @param valueRange the value never leaves this range
  * @param enabled false disables both buttons and grays out the value
  * @param delta the amount added or subtracted per step
@@ -94,12 +95,11 @@ fun Stepper(
         NumberField(
             value = currentValue,
             valueRange = valueRange,
-            onSubmit = {
+            onValueChange = {
                 currentValue = it
                 onValueChange(it)
-                typing = false
             },
-            onCancel = { typing = false },
+            onClose = { typing = false },
         )
         return
     }
