@@ -46,6 +46,7 @@ class TurnedScreenTest {
         override fun Region.isWhite() = false
         override fun Region.isBlack() = false
         override fun Region.detectText(outlinedText: Boolean, upscale: Boolean) = ""
+        override fun Region.detectLightText() = ""
         override fun Map<Pattern, Region>.exists(timeout: Duration, similarity: Double?, requireAll: Boolean) = false
     }
 

@@ -6,10 +6,12 @@ import io.github.fate_grand_automata.scripts.ScriptNotify
 import io.github.fate_grand_automata.scripts.enums.GameServer
 import io.github.fate_grand_automata.scripts.enums.GameServers
 import io.github.fate_grand_automata.scripts.enums.MaterialEnum
+import io.github.fate_grand_automata.scripts.models.BondReport
 import io.github.fate_grand_automata.scripts.models.FieldSlot
 import io.github.fate_grand_automata.scripts.models.battle.BattleState
 import io.github.fate_grand_automata.scripts.models.battle.PauseAfterTurn
 import io.github.fate_grand_automata.scripts.modules.Battle
+import io.github.fate_grand_automata.scripts.modules.BondScanner
 import io.github.fate_grand_automata.scripts.modules.CEDropsTracker
 import io.github.fate_grand_automata.scripts.modules.ConnectionRetry
 import io.github.fate_grand_automata.scripts.modules.MaterialsTracker
@@ -55,6 +57,7 @@ class AutoBattle @Inject constructor(
     private val matTracker: MaterialsTracker,
     private val ceDropsTracker: CEDropsTracker,
     private val servantTracker: ServantTracker,
+    private val bondScanner: BondScanner,
 ) : EntryPoint(exitManager),
     IFgoAutomataApi by api {
     sealed class ExitReason(val cause: Exception? = null) {
@@ -95,6 +98,12 @@ class AutoBattle @Inject constructor(
 
     private val pauseAfterTurn = PauseAfterTurn()
 
+    /**
+     * Pauses the script and shows the report. As with [pauseListener], the pause has to be in place when it
+     * returns.
+     */
+    var bondListener: (BondReport) -> Unit = { }
+
     override fun script(): Nothing {
         try {
             loop()
@@ -107,6 +116,9 @@ class AutoBattle @Inject constructor(
 
             throw ExitException(reason, makeExitState())
         } finally {
+            // It was meant for this script, so it doesn't stay on in the launcher
+            prefs.bondCheck = false
+
             refill.autoDecrement()
             matTracker.autoDecrement()
             ceDropsTracker.autoDecrement()
@@ -181,7 +193,11 @@ class AutoBattle @Inject constructor(
             { isInMenu() } to { menu() },
             { isStartingNp() } to { skipNp() },
             { isInBondScreen() } to { afterTurn { handleBondScreen() } },
-            { isInResult() } to { afterTurn { result() } },
+            { isInResult() } to {
+                afterTurn {
+                    if (isInBondNumbers() && bondScanner.takeRequest()) popUpBond() else result()
+                }
+            },
             { isInDropsScreen() } to { dropScreen() },
             { isInQuestRewardScreen() } to { questReward() },
             { isInSupport() } to { support() },
@@ -276,6 +292,16 @@ class AutoBattle @Inject constructor(
         )
 
         return cases.any { (image, region) -> image in region }
+    }
+
+    /** The first result screen, titled Servant Bond. */
+    private fun isInBondNumbers() = images[Images.Result] in locations.resultScreenRegion
+
+    private fun popUpBond() {
+        // The run that just ended is only counted on the way to the next one
+        val runsDone = if (state.stage == -1) state.runs else state.runs + 1
+
+        bondListener(BondReport(bondScanner.scan(), runsDone))
     }
 
     private fun isInBondScreen() = images[Images.Bond] in locations.resultBondRegion

@@ -67,6 +67,11 @@ interface Pattern : AutoCloseable {
 
     fun threshold(value: Double): Pattern
 
+    /**
+     * Creates an image with light and dark swapped.
+     */
+    fun invert(): Pattern
+
     fun isWhite(): Boolean
 
     fun isBlack(): Boolean

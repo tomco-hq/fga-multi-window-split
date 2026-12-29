@@ -113,6 +113,9 @@ class Locations @Inject constructor(
     val resultScreenRegion = Region(-1180, 300, 700, 200).xFromCenter()
     val resultBondRegion = Region(720, 600, 120, 400).xFromCenter()
 
+    /** The two lines of numbers under the servants on the Servant Bond screen. */
+    val resultBondTextRegion = Region(-1170, 966, 2340, 174).xFromCenter()
+
     val resultCeRewardRegion = Region(-230, 1216, 33, 28).xFromCenter()
     val resultCeRewardDetailsRegion = Region(if (isWide) 193 else 0, 512, 135, 115)
     val resultCeRewardCloseClick = Location(if (isWide) 265 else 80, 60)

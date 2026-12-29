@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -84,7 +85,7 @@ fun ScriptLauncher(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 // Contextual buttons share this row, so Open FGA sits beside them rather than in their place
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     val context = LocalContext.current
                     TextButton(
                         onClick = {
@@ -95,6 +96,16 @@ fun ScriptLauncher(
                         },
                     ) {
                         Text(stringResource(R.string.launcher_open_fga))
+                    }
+
+                    if (scriptMode == ScriptModeEnum.Battle) {
+                        var bondCheck by prefsCore.bondCheck.remember()
+
+                        FilterChip(
+                            selected = bondCheck,
+                            onClick = { bondCheck = !bondCheck },
+                            label = { Text(stringResource(R.string.bond_check_first_run)) },
+                        )
                     }
 
                     if (scriptMode == ScriptModeEnum.SupportImageMaker) {

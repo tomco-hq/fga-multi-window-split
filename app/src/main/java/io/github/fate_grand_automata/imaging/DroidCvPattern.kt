@@ -255,6 +255,14 @@ class DroidCvPattern(
         return DroidCvPattern(result, tag = "$tag[threshold=$value]")
     }
 
+    override fun invert(): Pattern {
+        val result = Mat()
+
+        Core.bitwise_not(mat, result)
+
+        return DroidCvPattern(result, tag = "$tag[inverted]")
+    }
+
     override fun isWhite(): Boolean {
         val minMaxLocResult = Core.minMaxLoc(mat)
         // 0 = black, 255 = white

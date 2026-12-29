@@ -73,6 +73,13 @@ class StandardAutomataApi @Inject constructor(
             }
     }
 
+    override fun Region.detectLightText(): String = screenshotManager.getScreenshot()
+        .crop(transform.toImage(this))
+        .use { it.resize(it.size * 2.0) }
+        .use { it.invert() }
+        .also { highlight(this, HighlightColor.Info) }
+        .use { ocrService.detectText(it) }
+
     override fun Map<Pattern, Region>.exists(timeout: Duration, similarity: Double?, requireAll: Boolean) =
         imageMatcher.exists(
             items = this,

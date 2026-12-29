@@ -57,6 +57,13 @@ interface AutomataApi {
      */
     fun Region.detectText(outlinedText: Boolean = false, upscale: Boolean = false): String
 
+    /**
+     * Reads light text on a dark background with OCR. It is turned into dark text on light and enlarged 2x, and
+     * unlike in [detectText] the soft edges of the letters are kept. In FGO's number font that stops a 6 from
+     * being read as a 0.
+     */
+    fun Region.detectLightText(): String
+
     fun Map<Pattern, Region>.exists(
         timeout: Duration = Duration.ZERO,
         similarity: Double? = null,

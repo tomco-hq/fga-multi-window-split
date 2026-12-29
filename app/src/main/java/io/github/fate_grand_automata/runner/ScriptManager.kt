@@ -32,6 +32,7 @@ import io.github.fate_grand_automata.scripts.enums.GameServer
 import io.github.fate_grand_automata.scripts.enums.GameServers
 import io.github.fate_grand_automata.scripts.enums.ScriptModeEnum
 import io.github.fate_grand_automata.scripts.isWide
+import io.github.fate_grand_automata.scripts.models.BondReport
 import io.github.fate_grand_automata.scripts.models.SkillUpgradeState
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.fate_grand_automata.scripts.widerThan
@@ -42,6 +43,7 @@ import io.github.fate_grand_automata.ui.highlight.GameAreaDebugInfo
 import io.github.fate_grand_automata.ui.highlight.HighlightManager
 import io.github.fate_grand_automata.ui.launcher.ScriptLauncher
 import io.github.fate_grand_automata.ui.launcher.ScriptLauncherResponse
+import io.github.fate_grand_automata.ui.runner.BondPopUp
 import io.github.fate_grand_automata.ui.runner.ResumeAfterTurn
 import io.github.fate_grand_automata.ui.runner.ScriptRunnerUIState
 import io.github.fate_grand_automata.ui.runner.ScriptRunnerUIStateHolder
@@ -126,6 +128,7 @@ class ScriptManager @Inject constructor(
     private var runGeometry: RunGeometry? = null
 
     private var resumeDialog: DialogInterface? = null
+    private var bondDialog: DialogInterface? = null
 
     /**
      * Set while [startScript] prepares a run. [scriptState] stays [ScriptState.Stopped] until the
@@ -433,6 +436,41 @@ class ScriptManager @Inject constructor(
         val paused = runBlocking(Dispatchers.Main) { pause(PauseAction.Pause) }
 
         if (paused) messages.notify(context.getString(R.string.script_paused_after_turn))
+    }
+
+    /** As [pauseAfterTurn], with a pop-up of the bond the servants still need. */
+    private fun pauseForBond(report: BondReport) {
+        runBlocking(Dispatchers.Main) {
+            pause(PauseAction.Pause)
+
+            // It may just have been stopped
+            if (scriptState is ScriptState.Started) showBondDialog(report)
+        }
+
+        messages.notify(context.getString(R.string.script_paused_bond_check))
+    }
+
+    private fun showBondDialog(report: BondReport) {
+        val composeView = FakedComposeView(service) {
+            BondPopUp(
+                report = report,
+                limits = preferences.selectedServerConfigPref,
+                onStayPaused = { bondDialog?.dismiss() },
+                onContinue = {
+                    bondDialog?.dismiss()
+                    resume()
+                },
+            )
+        }
+
+        bondDialog = showOverlayDialog(service) {
+            setView(composeView.view)
+
+            setOnDismissListener {
+                composeView.close()
+                bondDialog = null
+            }
+        }
     }
 
     /**
@@ -791,6 +829,7 @@ class ScriptManager @Inject constructor(
         scriptState.let { state ->
             if (state is ScriptState.Started) {
                 resumeDialog?.dismiss()
+                bondDialog?.dismiss()
                 uiStateHolder.isPlayButtonEnabled = false
                 scriptState = ScriptState.Stopping(state)
                 state.entryPoint.stop()
@@ -830,6 +869,9 @@ class ScriptManager @Inject constructor(
                 onScriptExit(it)
             }
             pauseListener = { pauseAfterTurn() }
+            if (this is AutoBattle) {
+                bondListener = { pauseForBond(it) }
+            }
         }
 
         scriptState = ScriptState.Started(entryPoint, recording)
