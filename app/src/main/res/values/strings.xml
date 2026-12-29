@@ -39,6 +39,8 @@
     <string name="p_game_area_portrait" translatable="false">Portrait</string>
     <string name="script_stopped_screen_changed" translatable="false">Script stopped: the screen turned or changed size. Start it again.</string>
     <string name="script_paused_screen_turned" translatable="false">Script paused: the screen turned. Set the split, then tap ▶.</string>
+    <string name="pause_after_this_turn" translatable="false">Pause after this turn</string>
+    <string name="script_paused_after_turn" translatable="false">Script paused: the turn is over. Tap ▶ to carry on.</string>
     <string name="resume_after_turn_title" translatable="false">Which split is FGO in now?</string>
     <string name="resume_after_turn_hint" translatable="false">Greyed-out presets switch FGO to its other layout, where this run can\'t carry on.</string>
     <string name="resume_after_turn_stay_paused" translatable="false">Stay paused</string>

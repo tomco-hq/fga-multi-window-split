@@ -30,6 +30,7 @@ interface IPreferences {
     var maxGoldEmberStackSize: Int
     var maxGoldEmberTotalCount: Int
     var stopAfterThisRun: Boolean
+    var pauseAfterThisTurn: Boolean
     val skipServantFaceCardCheck: Boolean
     val treatSupportLikeOwnServant: Boolean
 

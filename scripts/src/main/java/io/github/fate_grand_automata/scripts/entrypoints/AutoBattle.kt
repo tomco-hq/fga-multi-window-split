@@ -8,6 +8,7 @@ import io.github.fate_grand_automata.scripts.enums.GameServers
 import io.github.fate_grand_automata.scripts.enums.MaterialEnum
 import io.github.fate_grand_automata.scripts.models.FieldSlot
 import io.github.fate_grand_automata.scripts.models.battle.BattleState
+import io.github.fate_grand_automata.scripts.models.battle.PauseAfterTurn
 import io.github.fate_grand_automata.scripts.modules.Battle
 import io.github.fate_grand_automata.scripts.modules.CEDropsTracker
 import io.github.fate_grand_automata.scripts.modules.ConnectionRetry
@@ -92,6 +93,8 @@ class AutoBattle @Inject constructor(
 
     private var isQuestClose = false
 
+    private val pauseAfterTurn = PauseAfterTurn()
+
     override fun script(): Nothing {
         try {
             loop()
@@ -168,21 +171,24 @@ class AutoBattle @Inject constructor(
         val screens: Map<() -> Boolean, () -> Unit> = mapOf(
             { connectionRetry.needsToRetry() } to { connectionRetry.retry() },
             { battle.isIdle() } to {
-                storySkipPossible = false
-                isInBattle = true
-                battle.performBattle()
+                afterTurn {
+                    storySkipPossible = false
+                    isInBattle = true
+                    pauseAfterTurn.onTurnStarted()
+                    battle.performBattle()
+                }
             },
             { isInMenu() } to { menu() },
             { isStartingNp() } to { skipNp() },
-            { isInBondScreen() } to { handleBondScreen() },
-            { isInResult() } to { result() },
+            { isInBondScreen() } to { afterTurn { handleBondScreen() } },
+            { isInResult() } to { afterTurn { result() } },
             { isInDropsScreen() } to { dropScreen() },
             { isInQuestRewardScreen() } to { questReward() },
             { isInSupport() } to { support() },
             { isRepeatScreen() } to { repeatQuest() },
             { isInOrdealCallOutOfPodsScreen() } to { ordealCallOutOfPods() },
             { isInInterludeEndScreen() } to { locations.interludeCloseClick.click() },
-            { withdraw.needsToWithdraw() } to { withdraw.withdraw() },
+            { withdraw.needsToWithdraw() } to { afterTurn { withdraw.withdraw() } },
             { needsToStorySkip() } to { skipStory() },
             { isFriendRequestScreen() } to { skipFriendRequestScreen() },
             { isBond10CEReward() } to { bond10CEReward() },
@@ -194,6 +200,8 @@ class AutoBattle @Inject constructor(
 
         // Loop through SCREENS until a Validator returns true
         while (true) {
+            pauseAfterTurn.onLook(prefs.pauseAfterThisTurn)
+
             val actor = useSameSnapIn {
                 screens
                     .asSequence()
@@ -205,6 +213,19 @@ class AutoBattle @Inject constructor(
             actor?.invoke()
 
             0.5.seconds.wait()
+        }
+    }
+
+    /**
+     * Wraps what to do on the screens that only show once a turn is over. If a pause is due, it pauses
+     * instead, and the loop looks at the screen again after resuming: it may have been played by hand since.
+     */
+    private fun afterTurn(action: () -> Unit) {
+        if (pauseAfterTurn.onTurnOver()) {
+            prefs.pauseAfterThisTurn = false
+            pauseListener()
+        } else {
+            action()
         }
     }
 

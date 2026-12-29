@@ -294,6 +294,29 @@ private fun SmallChip(text: String, icon: VectorIcon? = null) {
     }
 }
 
+/** One of the switches in the box of a paused script. */
+@Composable
+private fun PausedSwitch(text: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp, 5.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.secondary,
+        )
+
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+        )
+    }
+}
+
 @Composable
 fun BattleExit(
     exception: AutoBattle.ExitException,
@@ -321,26 +344,20 @@ fun BattleExit(
             if (exception.reason is AutoBattle.ExitReason.Paused) {
                 HorizontalDivider()
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp, 5.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.stop_after_this_run),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
+                var stopAfterThisRun by prefsCore.stopAfterThisRun.remember()
+                var pauseAfterThisTurn by prefsCore.pauseAfterThisTurn.remember()
 
-                    var stopAfterThisRun by prefsCore.stopAfterThisRun.remember()
+                PausedSwitch(
+                    text = stringResource(R.string.stop_after_this_run),
+                    checked = stopAfterThisRun,
+                    onCheckedChange = { stopAfterThisRun = it },
+                )
 
-                    Switch(
-                        checked = stopAfterThisRun,
-                        onCheckedChange = { stopAfterThisRun = it },
-                    )
-                }
+                PausedSwitch(
+                    text = stringResource(R.string.pause_after_this_turn),
+                    checked = pauseAfterThisTurn,
+                    onCheckedChange = { pauseAfterThisTurn = it },
+                )
             }
 
             HorizontalDivider()

@@ -29,6 +29,7 @@ class Battle @Inject constructor(
 ) : IFgoAutomataApi by api {
     init {
         prefs.stopAfterThisRun = false
+        prefs.pauseAfterThisTurn = false
         state.markStartTime()
 
         resetState()

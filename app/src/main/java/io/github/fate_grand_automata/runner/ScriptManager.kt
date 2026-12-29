@@ -69,6 +69,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -422,6 +423,16 @@ class ScriptManager @Inject constructor(
         }
 
         return false
+    }
+
+    /**
+     * For a script that pauses itself after a turn, on the script's own thread. The button is pressed on the
+     * main thread, so the pause is made there too, and the script waits for it before its next step.
+     */
+    private fun pauseAfterTurn() {
+        val paused = runBlocking(Dispatchers.Main) { pause(PauseAction.Pause) }
+
+        if (paused) messages.notify(context.getString(R.string.script_paused_after_turn))
     }
 
     /**
@@ -818,6 +829,7 @@ class ScriptManager @Inject constructor(
                 releaseRunResources()
                 onScriptExit(it)
             }
+            pauseListener = { pauseAfterTurn() }
         }
 
         scriptState = ScriptState.Started(entryPoint, recording)

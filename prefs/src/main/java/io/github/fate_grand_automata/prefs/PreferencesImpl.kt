@@ -114,6 +114,8 @@ class PreferencesImpl @Inject constructor(val prefs: PrefsCore, private val comp
 
     override var stopAfterThisRun by prefs.stopAfterThisRun
 
+    override var pauseAfterThisTurn by prefs.pauseAfterThisTurn
+
     override var skipServantFaceCardCheck by prefs.skipServantFaceCardCheck
 
     override var treatSupportLikeOwnServant by prefs.treatSupportLikeOwnServant

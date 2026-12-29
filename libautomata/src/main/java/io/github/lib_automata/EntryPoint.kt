@@ -46,5 +46,11 @@ abstract class EntryPoint(val exitManager: ExitManager) {
      */
     var scriptExitListener: (Exception) -> Unit = { }
 
+    /**
+     * Pauses the script as the pause button does. The script calls this on its own thread, so the pause has
+     * to be in place when it returns. The script then holds at its next wait, search or tap.
+     */
+    var pauseListener: () -> Unit = { }
+
     open fun pausedStatus(): Exception? = null
 }

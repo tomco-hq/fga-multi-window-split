@@ -87,6 +87,7 @@ class PrefsCore @Inject constructor(maker: PrefMaker, @param:ApplicationContext 
     val ceBombTargetRarity = maker.int("ce_bomb_target_rarity", 1)
 
     val stopAfterThisRun = maker.bool("stop_after_this_run")
+    val pauseAfterThisTurn = maker.bool("pause_after_this_turn")
     val skipServantFaceCardCheck = maker.bool("skip_servant_face_card_check")
     val treatSupportLikeOwnServant = maker.bool("treat_support_like_own_servant")
 
