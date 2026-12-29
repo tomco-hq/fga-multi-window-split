@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
  *
  * @param position counted from 1 at the left of the screen
  * @param base the bond every servant got
- * @param bonus what this servant got on top of it, which FGO prints in brackets
+ * @param bonus what this servant got on top of it, which FGO prints in brackets, or 0
  * @param next the bond still missing for the next level. FGO has already taken this battle's [total] off it.
  */
 data class BondServant(val position: Int, val base: Int, val bonus: Int, val next: Int) {

@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.DialogInterface
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.compose.runtime.Composable
 import dagger.hilt.EntryPoints
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -128,7 +129,8 @@ class ScriptManager @Inject constructor(
     private var runGeometry: RunGeometry? = null
 
     private var resumeDialog: DialogInterface? = null
-    private var bondDialog: DialogInterface? = null
+    private var bondDialog: AlertDialog? = null
+    private var isBondDialogMinimized = false
 
     /**
      * Set while [startScript] prepares a run. [scriptState] stays [ScriptState.Stopped] until the
@@ -455,6 +457,10 @@ class ScriptManager @Inject constructor(
             BondPopUp(
                 report = report,
                 limits = preferences.selectedServerConfigPref,
+                onMinimize = {
+                    isBondDialogMinimized = true
+                    bondDialog?.hide()
+                },
                 onStayPaused = { bondDialog?.dismiss() },
                 onContinue = {
                     bondDialog?.dismiss()
@@ -463,25 +469,37 @@ class ScriptManager @Inject constructor(
             )
         }
 
-        bondDialog = showOverlayDialog(service) {
+        bondDialog = showOverlayDialog(service, acceptsTyping = true) {
             setView(composeView.view)
 
             setOnDismissListener {
                 composeView.close()
                 bondDialog = null
+                isBondDialogMinimized = false
             }
         }
+    }
+
+    /** Brings back a minimized bond pop-up as it was left. Returns false if there is none. */
+    private fun restoreBondDialog(): Boolean {
+        if (!isBondDialogMinimized) return false
+
+        isBondDialogMinimized = false
+        bondDialog?.show()
+
+        return true
     }
 
     /**
      * Carries on with the paused script. After the screen turned, this first asks which split preset FGO is
      * in now, if presets are shown in the launcher: the one saved for this orientation may be an old one.
+     * With the bond pop-up minimized, it only brings that back.
      */
     fun resume() {
         val state = scriptState as? ScriptState.Started ?: return
         val geometry = runGeometry
 
-        if (!state.paused || resumeDialog != null) return
+        if (!state.paused || resumeDialog != null || restoreBondDialog()) return
 
         val asksForPreset = prefsCore.launcherSplitPresets.get() &&
             prefsCore.gameAreaMode.get() == GameAreaMode.Custom &&
@@ -924,6 +942,8 @@ class ScriptManager @Inject constructor(
     }
 
     fun showStatus(status: Exception) {
+        if (restoreBondDialog()) return
+
         if (status is AutoBattle.ExitException) {
             scope.launch { showBattleExit(service, status) }
         }

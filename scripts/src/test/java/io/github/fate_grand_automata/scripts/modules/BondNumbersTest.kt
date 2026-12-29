@@ -53,6 +53,46 @@ class BondNumbersTest {
     }
 
     @Test
+    fun skipsEmptySlotsAtTheEnd() {
+        // A real screen with slots emptied
+        val text = "+ 3,797 (+9,013) + 3,797(+10,897) + 3,797 (+6,961)\n" +
+            "NEXT 396,345 NEXT 585,340 NEXT 311,924\n"
+
+        assertEquals(listOf(1, 2, 3), parseBondNumbers(text).map { it.position })
+        assertEquals(1, parseBondNumbers("+ 3,797 (+9,013)\nNEXT 396,345\n").size)
+    }
+
+    @Test
+    fun countsAServantAtMaxWithoutListingThem() {
+        // A real screen with one slot emptied, and one swapped for a MAX from another screen
+        val text = "+ 3,797 (+9,013) MAX + 3,797 (+6,961) + 3,797 (+8,541)\n" +
+            "NEXT 396,345 NEXT 311,924 NEXT 48,371\n"
+        val servants = parseBondNumbers(text)
+
+        assertEquals(listOf(1, 3, 4), servants.map { it.position })
+        assertEquals(listOf(396_345, 311_924, 48_371), servants.map { it.next })
+    }
+
+    @Test
+    fun readsServantsWithoutABonus() {
+        // Made up, after a real screen from before FGO showed NEXT
+        val text = "+ 3,797 (+9,013) + 3,797 (+10,897) + 3,797 + 3,797 MAX\n" +
+            "NEXT 396,345 NEXT 585,340 NEXT 311,924 NEXT 48,371\n"
+        val servants = parseBondNumbers(text)
+
+        assertEquals(listOf(9013, 10_897, 0, 0), servants.map { it.bonus })
+        assertEquals(listOf(3797), servants.map { it.base }.distinct())
+    }
+
+    @Test
+    fun doesNotTakeAnUnreadableBonusForNone() {
+        // Made up
+        val text = "+ 3,797 (9 013) + 3,797 (+10,897)\nNEXT 396,345 NEXT 585,340\n"
+
+        assertEquals(emptyList(), parseBondNumbers(text))
+    }
+
+    @Test
     fun givesUpWhenTheTwoLinesDoNotMatch() {
         // Made up: the second gain can't be read, so it isn't clear whose numbers the others are
         val text = "+ 2,636(+3,736) + 2,6?6(4 063) + 2,636(+2,160)\nNEXT: 419,632 NEXT: 298,661 NEXT: 95,249\n"

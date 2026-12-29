@@ -55,11 +55,8 @@
         <item quantity="other">%1$d runs</item>
     </plurals>
     <string name="bond_details" translatable="false">%1$s bond left, %2$s per run (+%3$d%%)</string>
-    <plurals name="bond_limit" translatable="false">
-        <item quantity="one">Runs limit: %1$d more run</item>
-        <item quantity="other">Runs limit: %1$d more runs</item>
-    </plurals>
-    <string name="bond_limit_kept" translatable="false">Runs limit: no change</string>
+    <string name="bond_minimize" translatable="false">Minimize</string>
+    <string name="bond_more_runs" translatable="false">More runs</string>
     <string name="pause_after_this_turn" translatable="false">Pause after this turn</string>
     <string name="script_paused_after_turn" translatable="false">Script paused: the turn is over. Tap ▶ to carry on.</string>
     <string name="resume_after_turn_title" translatable="false">Which split is FGO in now?</string>

@@ -14,43 +14,80 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.scripts.models.BondReport
+import io.github.fate_grand_automata.scripts.models.BondServant
 import io.github.fate_grand_automata.scripts.prefs.IPerServerConfigPrefs
 import io.github.fate_grand_automata.ui.FGATheme
+import io.github.fate_grand_automata.ui.InvalidNumbers
+import io.github.fate_grand_automata.ui.LocalInvalidNumbers
+import io.github.fate_grand_automata.ui.launcher.LimitItem
 import java.text.NumberFormat
 
 /** The most the launcher's Runs limit can be set to. */
 private const val MAX_RUNS = 999
 
 /**
- * Comes up over FGO's Servant Bond screen, with the runs every servant needs for the next bond level. The runs of
- * the picked servant go into the Runs limit with either button; closing the pop-up any other way changes nothing.
+ * Comes up over FGO's Servant Bond screen, with the runs every servant needs for the next bond level. Picking
+ * one fills in how many more runs to do, and None fills in what's left of the Runs limit. The user can change that
+ * number. It goes into the Runs limit with Stay paused or Continue; closing the pop-up any other way changes
+ * nothing.
+ *
+ * @param onMinimize hides the pop-up to show the game's own numbers, and keeps it as it is
  */
 @Composable
-fun BondPopUp(report: BondReport, limits: IPerServerConfigPrefs, onStayPaused: () -> Unit, onContinue: () -> Unit) {
+fun BondPopUp(
+    report: BondReport,
+    limits: IPerServerConfigPrefs,
+    onMinimize: () -> Unit,
+    onStayPaused: () -> Unit,
+    onContinue: () -> Unit,
+) {
     var picked by remember { mutableStateOf(report.servants.minByOrNull { it.next }) }
-    val runs = picked?.runsLeft?.coerceAtMost(MAX_RUNS)
 
-    // What None leaves in place, so it's read before a button changes the limit
+    // What None fills in, so it's read before a button changes the limit
     val runsAsSet = remember { if (limits.shouldLimitRuns) report.runsLeftUntil(limits.limitRuns) else null }
 
-    val saveLimit = {
-        if (runs != null) {
-            limits.shouldLimitRuns = true
-            // The limit counts from the start of the script
-            limits.limitRuns = report.runsDone + runs
-        }
+    // Null for no limit
+    fun runsFor(servant: BondServant?) = if (servant != null) servant.runsLeft.coerceAtMost(MAX_RUNS) else runsAsSet
+
+    var shouldLimit by remember { mutableStateOf(runsFor(picked) != null) }
+    var moreRuns by remember { mutableIntStateOf(runsFor(picked) ?: 1) }
+
+    fun pick(servant: BondServant?) {
+        val runs = runsFor(servant)
+
+        picked = servant
+        shouldLimit = runs != null
+        moreRuns = runs ?: 1
+    }
+
+    val invalidNumbers = remember { InvalidNumbers() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    fun saveAnd(close: () -> Unit) {
+        // Takes the user to a number that isn't allowed instead
+        if (invalidNumbers.showFirst()) return
+
+        keyboardController?.hide()
+        limits.shouldLimitRuns = shouldLimit
+        // The limit counts from the start of the script
+        if (shouldLimit) limits.limitRuns = report.runsDone + moreRuns
+        close()
     }
 
     FGATheme {
@@ -79,7 +116,7 @@ fun BondPopUp(report: BondReport, limits: IPerServerConfigPrefs, onStayPaused: (
                         BondChoice(
                             title = stringResource(R.string.bond_servant, servant.position),
                             isPicked = picked == servant,
-                            onPick = { picked = servant },
+                            onPick = { pick(servant) },
                             runs = pluralStringResource(R.plurals.bond_runs, servant.runsLeft, servant.runsLeft),
                             details = stringResource(
                                 R.string.bond_details,
@@ -93,7 +130,7 @@ fun BondPopUp(report: BondReport, limits: IPerServerConfigPrefs, onStayPaused: (
                     BondChoice(
                         title = stringResource(R.string.bond_nobody),
                         isPicked = picked == null,
-                        onPick = { picked = null },
+                        onPick = { pick(null) },
                         runs = if (runsAsSet != null) {
                             pluralStringResource(R.plurals.bond_runs, runsAsSet, runsAsSet)
                         } else {
@@ -101,41 +138,51 @@ fun BondPopUp(report: BondReport, limits: IPerServerConfigPrefs, onStayPaused: (
                         },
                     )
                 }
+            }
 
-                Text(
-                    if (runs != null) {
-                        pluralStringResource(R.plurals.bond_limit, runs, runs)
-                    } else {
-                        stringResource(R.string.bond_limit_kept)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.padding(16.dp, 8.dp),
-                )
+            HorizontalDivider()
+
+            CompositionLocalProvider(LocalInvalidNumbers provides invalidNumbers) {
+                // Another pick closes an open number field
+                key(picked) {
+                    LimitItem(
+                        shouldLimit = shouldLimit,
+                        onShouldLimitChange = { shouldLimit = it },
+                        text = stringResource(R.string.bond_more_runs),
+                        count = moreRuns,
+                        onCountChange = { moreRuns = it },
+                        valueRange = 0..MAX_RUNS,
+                    )
+                }
             }
 
             HorizontalDivider()
 
             Row(
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 TextButton(
                     onClick = {
-                        saveLimit()
-                        onStayPaused()
+                        keyboardController?.hide()
+                        onMinimize()
                     },
                 ) {
-                    Text(stringResource(R.string.resume_after_turn_stay_paused))
+                    Text(stringResource(R.string.bond_minimize))
                 }
 
-                TextButton(
-                    onClick = {
-                        saveLimit()
-                        onContinue()
-                    },
-                ) {
-                    Text(stringResource(R.string.resume_after_turn_continue))
+                Row {
+                    TextButton(
+                        onClick = { saveAnd(onStayPaused) },
+                    ) {
+                        Text(stringResource(R.string.resume_after_turn_stay_paused))
+                    }
+
+                    TextButton(
+                        onClick = { saveAnd(onContinue) },
+                    ) {
+                        Text(stringResource(R.string.resume_after_turn_continue))
+                    }
                 }
             }
         }
