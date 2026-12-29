@@ -48,6 +48,7 @@
     <string name="bond_order" translatable="false">Which Servant should FGA stop for?</string>
     <string name="bond_unreadable" translatable="false">FGA couldn\'t read the bond numbers on this screen.</string>
     <string name="bond_nobody" translatable="false">None</string>
+    <string name="bond_no_limit" translatable="false">No limit</string>
     <string name="bond_servant" translatable="false">Servant %1$d</string>
     <plurals name="bond_runs" translatable="false">
         <item quantity="one">%1$d run</item>

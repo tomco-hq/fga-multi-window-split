@@ -42,6 +42,9 @@ fun BondPopUp(report: BondReport, limits: IPerServerConfigPrefs, onStayPaused: (
     var picked by remember { mutableStateOf(report.servants.minByOrNull { it.next }) }
     val runs = picked?.runsLeft?.coerceAtMost(MAX_RUNS)
 
+    // What None leaves in place, so it's read before a button changes the limit
+    val runsAsSet = remember { if (limits.shouldLimitRuns) report.runsLeftUntil(limits.limitRuns) else null }
+
     val saveLimit = {
         if (runs != null) {
             limits.shouldLimitRuns = true
@@ -91,6 +94,11 @@ fun BondPopUp(report: BondReport, limits: IPerServerConfigPrefs, onStayPaused: (
                         title = stringResource(R.string.bond_nobody),
                         isPicked = picked == null,
                         onPick = { picked = null },
+                        runs = if (runsAsSet != null) {
+                            pluralStringResource(R.plurals.bond_runs, runsAsSet, runsAsSet)
+                        } else {
+                            stringResource(R.string.bond_no_limit)
+                        },
                     )
                 }
 

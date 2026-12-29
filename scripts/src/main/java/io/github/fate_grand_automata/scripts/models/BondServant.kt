@@ -23,4 +23,7 @@ data class BondServant(val position: Int, val base: Int, val bonus: Int, val nex
  * @param servants everyone who can still gain bond, or nobody if the screen couldn't be read
  * @param runsDone the runs of this script so far, with the one that just ended
  */
-class BondReport(val servants: List<BondServant>, val runsDone: Int)
+class BondReport(val servants: List<BondServant>, val runsDone: Int) {
+    /** How many more runs fit in a [limit] that counts from the start of the script. */
+    fun runsLeftUntil(limit: Int) = (limit - runsDone).coerceAtLeast(0)
+}

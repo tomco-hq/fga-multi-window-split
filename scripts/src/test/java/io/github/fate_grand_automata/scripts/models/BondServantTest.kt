@@ -31,4 +31,13 @@ class BondServantTest {
         assertEquals(1, servant(base = 900, bonus = 100, next = 1000).runsLeft)
         assertEquals(2, servant(base = 900, bonus = 100, next = 1001).runsLeft)
     }
+
+    @Test
+    fun countsTheRunsLeftUntilTheLimit() {
+        val report = BondReport(servants, runsDone = 15)
+
+        assertEquals(15, report.runsLeftUntil(30))
+        assertEquals(0, report.runsLeftUntil(15))
+        assertEquals(0, report.runsLeftUntil(10))
+    }
 }
