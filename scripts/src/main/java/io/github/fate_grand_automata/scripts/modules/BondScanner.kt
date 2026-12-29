@@ -14,10 +14,11 @@ import kotlin.time.TimeSource
 class BondScanner @Inject constructor(api: IFgoAutomataApi) : IFgoAutomataApi by api {
     /**
      * Whether a bond check was asked for. It says so only once, so after resuming on the same screen, and in
-     * every later run, the bond screen is tapped away as usual.
+     * every later run, the bond screen is tapped away as usual. Never while the setting is off, even if it
+     * was asked for before that.
      */
     fun takeRequest(): Boolean {
-        val isAskedFor = prefs.bondCheck
+        val isAskedFor = prefs.bondCheckEnabled && prefs.bondCheck
         prefs.bondCheck = false
 
         return isAskedFor

@@ -8,9 +8,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class BondCheckTest {
+    private var enabled = true
     private var switch = false
 
     private val switchPrefs = mockk<IPreferences> {
+        every { bondCheckEnabled } answers { enabled }
         every { bondCheck } answers { switch }
         every { bondCheck = any() } answers { switch = firstArg() }
     }
@@ -35,6 +37,15 @@ class BondCheckTest {
     @Test
     fun neverChecksWithoutBeingAsked() {
         assertEquals(0, checksInRuns(20))
+    }
+
+    @Test
+    fun neverChecksWhileTheSettingIsOff() {
+        switch = true
+        enabled = false
+
+        assertEquals(0, checksInRuns(20))
+        assertEquals(false, switch)
     }
 
     @Test

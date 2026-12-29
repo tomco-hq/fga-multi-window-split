@@ -39,24 +39,26 @@
     <string name="p_game_area_portrait" translatable="false">Portrait</string>
     <string name="script_stopped_screen_changed" translatable="false">Script stopped: the screen turned or changed size. Start it again.</string>
     <string name="script_paused_screen_turned" translatable="false">Script paused: the screen turned. Set the split, then tap ▶.</string>
+    <string name="p_bond_check" translatable="false">Bond progress check</string>
+    <string name="p_bond_check_summary" translatable="false">Lets you check how many runs each Servant needs for the next bond level. Turn it off to hide it from the launcher and the ⓘ box.</string>
     <string name="bond_check_this_run" translatable="false">Check bond after this run</string>
     <string name="bond_check_first_run" translatable="false">Check bond after first run</string>
-    <string name="script_paused_bond_check" translatable="false">Script paused: bond check</string>
+    <string name="script_paused_bond_check" translatable="false">Script paused: bond progress check</string>
     <string name="bond_title" translatable="false">Runs to the next bond level</string>
-    <string name="bond_order" translatable="false">Servants are numbered from the left. Pick one to stop when they level up.</string>
-    <string name="bond_unreadable" translatable="false">The numbers on this screen couldn\'t be read.</string>
+    <string name="bond_order" translatable="false">Which Servant should FGA stop for?</string>
+    <string name="bond_unreadable" translatable="false">FGA couldn\'t read the bond numbers on this screen.</string>
     <string name="bond_nobody" translatable="false">None</string>
     <string name="bond_servant" translatable="false">Servant %1$d</string>
     <plurals name="bond_runs" translatable="false">
         <item quantity="one">%1$d run</item>
         <item quantity="other">%1$d runs</item>
     </plurals>
-    <string name="bond_details" translatable="false">+%1$d%% bonus · %2$s a run · %3$s to go</string>
+    <string name="bond_details" translatable="false">%1$s bond left, %2$s per run (+%3$d%%)</string>
     <plurals name="bond_limit" translatable="false">
-        <item quantity="one">Sets the Runs limit to %1$d more run.</item>
-        <item quantity="other">Sets the Runs limit to %1$d more runs.</item>
+        <item quantity="one">Runs limit: %1$d more run</item>
+        <item quantity="other">Runs limit: %1$d more runs</item>
     </plurals>
-    <string name="bond_limit_kept" translatable="false">Leaves the Runs limit as it is.</string>
+    <string name="bond_limit_kept" translatable="false">Runs limit: no change</string>
     <string name="pause_after_this_turn" translatable="false">Pause after this turn</string>
     <string name="script_paused_after_turn" translatable="false">Script paused: the turn is over. Tap ▶ to carry on.</string>
     <string name="resume_after_turn_title" translatable="false">Which split is FGO in now?</string>

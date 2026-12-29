@@ -98,7 +98,9 @@ fun ScriptLauncher(
                         Text(stringResource(R.string.launcher_open_fga))
                     }
 
-                    if (scriptMode == ScriptModeEnum.Battle) {
+                    val bondCheckEnabled by prefsCore.bondCheckEnabled.remember()
+
+                    if (scriptMode == ScriptModeEnum.Battle && bondCheckEnabled) {
                         var bondCheck by prefsCore.bondCheck.remember()
 
                         FilterChip(

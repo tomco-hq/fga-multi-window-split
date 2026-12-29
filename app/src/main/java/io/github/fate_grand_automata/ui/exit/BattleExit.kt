@@ -345,6 +345,7 @@ fun BattleExit(
                 HorizontalDivider()
 
                 var stopAfterThisRun by prefsCore.stopAfterThisRun.remember()
+                val bondCheckEnabled by prefsCore.bondCheckEnabled.remember()
                 var bondCheck by prefsCore.bondCheck.remember()
                 var pauseAfterThisTurn by prefsCore.pauseAfterThisTurn.remember()
 
@@ -354,11 +355,13 @@ fun BattleExit(
                     onCheckedChange = { stopAfterThisRun = it },
                 )
 
-                PausedSwitch(
-                    text = stringResource(R.string.bond_check_this_run),
-                    checked = bondCheck,
-                    onCheckedChange = { bondCheck = it },
-                )
+                if (bondCheckEnabled) {
+                    PausedSwitch(
+                        text = stringResource(R.string.bond_check_this_run),
+                        checked = bondCheck,
+                        onCheckedChange = { bondCheck = it },
+                    )
+                }
 
                 PausedSwitch(
                     text = stringResource(R.string.pause_after_this_turn),

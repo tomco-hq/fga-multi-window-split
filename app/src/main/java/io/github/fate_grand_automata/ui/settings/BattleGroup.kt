@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.NoAccounts
@@ -98,6 +99,14 @@ fun SettingsEntries.battleGroup(prefs: PrefsCore) {
             title = stringResource(R.string.p_screenshot_bond),
             summary = stringResource(R.string.p_screenshot_bond_summary),
             icon = icon(Icons.Default.FavoriteBorder),
+        )
+    }
+
+    item {
+        prefs.bondCheckEnabled.SwitchPreference(
+            title = stringResource(R.string.p_bond_check),
+            summary = stringResource(R.string.p_bond_check_summary),
+            icon = icon(Icons.Default.Favorite),
         )
     }
 

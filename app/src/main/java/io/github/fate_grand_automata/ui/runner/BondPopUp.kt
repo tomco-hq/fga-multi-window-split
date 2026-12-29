@@ -80,9 +80,9 @@ fun BondPopUp(report: BondReport, limits: IPerServerConfigPrefs, onStayPaused: (
                             runs = pluralStringResource(R.plurals.bond_runs, servant.runsLeft, servant.runsLeft),
                             details = stringResource(
                                 R.string.bond_details,
-                                servant.bonusPercent,
-                                numbers.format(servant.total),
                                 numbers.format(servant.next),
+                                numbers.format(servant.total),
+                                servant.bonusPercent,
                             ),
                         )
                     }
