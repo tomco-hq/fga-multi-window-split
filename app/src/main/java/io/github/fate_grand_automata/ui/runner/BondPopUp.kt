@@ -38,12 +38,7 @@ private const val MAX_RUNS = 999
  * the picked servant go into the Runs limit with either button; closing the pop-up any other way changes nothing.
  */
 @Composable
-fun BondPopUp(
-    report: BondReport,
-    limits: IPerServerConfigPrefs,
-    onStayPaused: () -> Unit,
-    onContinue: () -> Unit,
-) {
+fun BondPopUp(report: BondReport, limits: IPerServerConfigPrefs, onStayPaused: () -> Unit, onContinue: () -> Unit) {
     var picked by remember { mutableStateOf(report.servants.minByOrNull { it.next }) }
     val runs = picked?.runsLeft?.coerceAtMost(MAX_RUNS)
 
