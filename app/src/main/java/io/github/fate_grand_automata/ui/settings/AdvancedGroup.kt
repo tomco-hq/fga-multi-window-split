@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -166,10 +167,14 @@ fun SettingsEntries.advancedGroup(vm: SettingsViewModel, goToFineTune: () -> Uni
                         }
                         LauncherPresetsSwitch(prefs.launcherSplitPresets)
                         SplitPresets(offsets, portrait)
-                        offsets.left.customOffset(stringResource(R.string.p_game_area_custom_left))
-                        offsets.right.customOffset(stringResource(R.string.p_game_area_custom_right))
-                        offsets.top.customOffset(stringResource(R.string.p_game_area_custom_top))
-                        offsets.bottom.customOffset(stringResource(R.string.p_game_area_custom_bottom))
+                        // Landscape and portrait have their own offsets, so an open number field
+                        // closes instead of carrying an old number from one to the other
+                        key(portrait) {
+                            offsets.left.customOffset(stringResource(R.string.p_game_area_custom_left))
+                            offsets.right.customOffset(stringResource(R.string.p_game_area_custom_right))
+                            offsets.top.customOffset(stringResource(R.string.p_game_area_custom_top))
+                            offsets.bottom.customOffset(stringResource(R.string.p_game_area_custom_bottom))
+                        }
                     }
                 }
             }

@@ -27,6 +27,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -232,20 +233,24 @@ fun battleLauncher(prefs: IPreferences, modifier: Modifier = Modifier): ScriptLa
                         color = MaterialTheme.colorScheme.secondary,
                     )
 
-                    Stepper(
-                        value = refillCount.value,
-                        onValueChange = { value ->
-                            when {
-                                RefillResourceEnum.Copper in refillResources -> copperApple = value
-                                RefillResourceEnum.Bronze in refillResources -> blueApple = value
-                                RefillResourceEnum.Silver in refillResources -> silverApple = value
-                                RefillResourceEnum.Gold in refillResources -> goldApple = value
-                                RefillResourceEnum.SQ in refillResources -> rainbowApple = value
-                            }
-                        },
-                        valueRange = 0..999,
-                        enabled = refillResources.isNotEmpty(),
-                    )
+                    // Each apple has its own count, so an open number field closes instead of
+                    // carrying the last apple's old count over to this one
+                    key(refillResources) {
+                        Stepper(
+                            value = refillCount.value,
+                            onValueChange = { value ->
+                                when {
+                                    RefillResourceEnum.Copper in refillResources -> copperApple = value
+                                    RefillResourceEnum.Bronze in refillResources -> blueApple = value
+                                    RefillResourceEnum.Silver in refillResources -> silverApple = value
+                                    RefillResourceEnum.Gold in refillResources -> goldApple = value
+                                    RefillResourceEnum.SQ in refillResources -> rainbowApple = value
+                                }
+                            },
+                            valueRange = 0..999,
+                            enabled = refillResources.isNotEmpty(),
+                        )
+                    }
                 }
             }
 
