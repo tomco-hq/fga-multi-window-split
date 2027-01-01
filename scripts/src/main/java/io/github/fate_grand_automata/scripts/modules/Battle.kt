@@ -72,10 +72,7 @@ class Battle @Inject constructor(
     fun performBattle() {
         prefs.waitBeforeTurn.wait()
 
-        // In a split screen, FGO needs a tap to become the active window again after the other window
-        // was used. It is 300 px further in than the spot Caster.use(np) taps after each NP, because on
-        // the command screen that spot sits between Battle Menu and Master Skill.
-        (locations.battle.extraInfoWindowCloseClick - Location(300, 400)).click()
+        if (prefs.isGameAreaCustom) makeFgoActive()
 
         onTurnStarted()
 
@@ -96,6 +93,14 @@ class Battle @Inject constructor(
 
         0.5.seconds.wait()
     }
+
+    /**
+     * In a split screen, FGO needs a tap to become the active window again after the other window was used.
+     *
+     * It is 300 px further in than the spot `Caster.use(np)` taps after each NP, because on the command screen
+     * that spot sits between Battle Menu and Master Skill.
+     */
+    private fun makeFgoActive() = (locations.battle.extraInfoWindowCloseClick - Location(300, 400)).click()
 
     private fun shouldShuffle(cards: List<ParsedCard>, npUsage: NPUsage): Boolean {
         // Not this wave

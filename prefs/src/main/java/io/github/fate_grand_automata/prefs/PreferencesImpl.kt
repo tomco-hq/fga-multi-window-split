@@ -1,6 +1,7 @@
 package io.github.fate_grand_automata.prefs
 
 import io.github.fate_grand_automata.prefs.core.CompletedRunsHolder
+import io.github.fate_grand_automata.prefs.core.GameAreaMode
 import io.github.fate_grand_automata.prefs.core.PrefsCore
 import io.github.fate_grand_automata.prefs.core.map
 import io.github.fate_grand_automata.scripts.enums.GameServer
@@ -77,6 +78,8 @@ class PreferencesImpl @Inject constructor(val prefs: PrefsCore, private val comp
     override val useShizuku by prefs.useShizuku
 
     override val recordScreen by prefs.recordScreen
+
+    override val isGameAreaCustom by prefs.gameAreaMode.map { it == GameAreaMode.Custom }
 
     override val skillDelay by prefs.skillDelay.map { it.milliseconds }
 

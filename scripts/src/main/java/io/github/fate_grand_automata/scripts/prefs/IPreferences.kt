@@ -20,6 +20,9 @@ interface IPreferences {
     val useRootForScreenshots: Boolean
     val useShizuku: Boolean
     val recordScreen: Boolean
+
+    /** Whether FGO only has part of the screen, as one window of a split screen. */
+    val isGameAreaCustom: Boolean
     val skillDelay: Duration
     val masterSkillDelay: Duration
     val screenshotDrops: Boolean
