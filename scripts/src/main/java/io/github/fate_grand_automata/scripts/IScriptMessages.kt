@@ -36,7 +36,8 @@ sealed class ScriptLog {
     /**
      * Crit chances read from the cards.
      *
-     * @param readings the raw OCR text of each card's crit area, to check the reading in debug mode
+     * @param readings how each card was read, to check it in debug mode: the score of the picture that matched,
+     * the raw OCR text, or that the card is stunned
      */
     class CritRates(val rates: Map<CommandCard.Face, Int>, val readings: Map<CommandCard.Face, String>) : ScriptLog()
 
