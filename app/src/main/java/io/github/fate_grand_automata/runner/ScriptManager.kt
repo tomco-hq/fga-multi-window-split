@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.DialogInterface
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.compose.runtime.Composable
 import dagger.hilt.EntryPoints
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -36,15 +35,12 @@ import io.github.fate_grand_automata.scripts.isWide
 import io.github.fate_grand_automata.scripts.models.BondReport
 import io.github.fate_grand_automata.scripts.models.SkillUpgradeState
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
-import io.github.fate_grand_automata.scripts.widerThan
 import io.github.fate_grand_automata.shizuku.ShizukuConnection
 import io.github.fate_grand_automata.ui.exit.BattleExit
 import io.github.fate_grand_automata.ui.exit.SkillExit
-import io.github.fate_grand_automata.ui.highlight.GameAreaDebugInfo
 import io.github.fate_grand_automata.ui.highlight.HighlightManager
 import io.github.fate_grand_automata.ui.launcher.ScriptLauncher
 import io.github.fate_grand_automata.ui.launcher.ScriptLauncherResponse
-import io.github.fate_grand_automata.ui.runner.BondPopUp
 import io.github.fate_grand_automata.ui.runner.ResumeAfterTurn
 import io.github.fate_grand_automata.ui.runner.ScriptRunnerUIState
 import io.github.fate_grand_automata.ui.runner.ScriptRunnerUIStateHolder
@@ -79,7 +75,6 @@ import timber.log.Timber
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlin.coroutines.resume
-import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 @ServiceScoped
@@ -102,6 +97,8 @@ class ScriptManager @Inject constructor(
     private val screenshotServiceHolder: ScreenshotServiceHolder,
     private val displayHelper: DisplayHelper,
     private val mouseInFgo: MouseInFgo,
+    private val bondDialog: BondDialog,
+    private val gameAreaInfo: GameAreaInfo,
 ) {
     var scriptState: ScriptState = ScriptState.Stopped
         private set
@@ -129,8 +126,6 @@ class ScriptManager @Inject constructor(
     private var runGeometry: RunGeometry? = null
 
     private var resumeDialog: DialogInterface? = null
-    private var bondDialog: AlertDialog? = null
-    private var isBondDialogMinimized = false
 
     /**
      * Set while [startScript] prepares a run. [scriptState] stays [ScriptState.Stopped] until the
@@ -446,48 +441,10 @@ class ScriptManager @Inject constructor(
             pause(PauseAction.Pause)
 
             // It may just have been stopped
-            if (scriptState is ScriptState.Started) showBondDialog(report)
+            if (scriptState is ScriptState.Started) bondDialog.show(report, onContinue = { resume() })
         }
 
         messages.notify(context.getString(R.string.script_paused_bond_check))
-    }
-
-    private fun showBondDialog(report: BondReport) {
-        val composeView = FakedComposeView(service) {
-            BondPopUp(
-                report = report,
-                limits = preferences.selectedServerConfigPref,
-                onMinimize = {
-                    isBondDialogMinimized = true
-                    bondDialog?.hide()
-                },
-                onStayPaused = { bondDialog?.dismiss() },
-                onContinue = {
-                    bondDialog?.dismiss()
-                    resume()
-                },
-            )
-        }
-
-        bondDialog = showOverlayDialog(service, acceptsTyping = true) {
-            setView(composeView.view)
-
-            setOnDismissListener {
-                composeView.close()
-                bondDialog = null
-                isBondDialogMinimized = false
-            }
-        }
-    }
-
-    /** Brings back a minimized bond pop-up as it was left. Returns false if there is none. */
-    private fun restoreBondDialog(): Boolean {
-        if (!isBondDialogMinimized) return false
-
-        isBondDialogMinimized = false
-        bondDialog?.show()
-
-        return true
     }
 
     /**
@@ -499,7 +456,7 @@ class ScriptManager @Inject constructor(
         val state = scriptState as? ScriptState.Started ?: return
         val geometry = runGeometry
 
-        if (!state.paused || resumeDialog != null || restoreBondDialog()) return
+        if (!state.paused || resumeDialog != null || bondDialog.restore()) return
 
         val asksForPreset = prefsCore.launcherSplitPresets.get() &&
             prefsCore.gameAreaMode.get() == GameAreaMode.Custom &&
@@ -705,47 +662,10 @@ class ScriptManager @Inject constructor(
 
     private class StartFailure(val title: String, val message: String)
 
-    /**
-     * Draws the window and game area this run will use, with their sizes, so a wrong offset or an
-     * overlay that wasn't restarted after changing one is visible at a glance.
-     */
-    private fun showGameAreaInfo(gameAreaManager: GameAreaManager) {
-        val window = platformImpl.windowRegion
-        val gameArea = gameAreaManager.gameArea
-        val preparedSize = screenshotServiceHolder.preparedGameSize
-
-        // Rounded to whole ninths, which is how FGO's layouts are told apart. The next line says which one
-        // applies, since a window just under 21:9 rounds to 21:9 but is still stretched.
-        val ninths = (window.width * 9.0 / window.height).roundToInt()
-
-        val layout = when {
-            window.size.widerThan(21, 9) -> "FGO shows 21:9 with blue side bars"
-            window.size.isWide() -> "FGO stretches to fill the window"
-            window.width * 9 == window.height * 16 -> "FGO fills it exactly"
-            window.size.widerThan(16, 9) -> "FGO shows 16:9 with blue side bars"
-            else -> "FGO shows 16:9 with bars above and below"
-        }
-
-        val gameAreaText = if (gameArea == window) {
-            "Game area (cyan): the whole window"
-        } else {
-            "Game area (cyan): ${gameArea.width} × ${gameArea.height} at ${gameArea.x}, ${gameArea.y}"
-        }
-
-        val lines = buildList {
-            add("Window (dashed): ${window.width} × ${window.height} at ${window.x}, ${window.y}, about $ninths:9")
-            add(layout)
-            add(gameAreaText)
-            // A paused run's screenshots are only fitted when it resumes
-            val waitsForResume = (scriptState as? ScriptState.Started)?.paused == true
-            if (preparedSize != null && preparedSize != window.size && !waitsForResume) {
-                add("! Screenshots are set up for ${preparedSize.width} × ${preparedSize.height}: restart the overlay")
-            }
-        }
-
-        Timber.i("Game area debug info: ${lines.joinToString(" | ")}")
-        highlightManager.showGameAreaInfo(GameAreaDebugInfo(window, gameArea, lines))
-    }
+    private fun showGameAreaInfo(gameAreaManager: GameAreaManager) = gameAreaInfo.show(
+        gameAreaManager,
+        waitsForResume = (scriptState as? ScriptState.Started)?.paused == true,
+    )
 
     /**
      * Prepares a run, lets the user pick the script and starts it.
@@ -847,7 +767,7 @@ class ScriptManager @Inject constructor(
         scriptState.let { state ->
             if (state is ScriptState.Started) {
                 resumeDialog?.dismiss()
-                bondDialog?.dismiss()
+                bondDialog.dismiss()
                 uiStateHolder.isPlayButtonEnabled = false
                 scriptState = ScriptState.Stopping(state)
                 state.entryPoint.stop()
@@ -942,7 +862,7 @@ class ScriptManager @Inject constructor(
     }
 
     fun showStatus(status: Exception) {
-        if (restoreBondDialog()) return
+        if (bondDialog.restore()) return
 
         if (status is AutoBattle.ExitException) {
             scope.launch { showBattleExit(service, status) }
