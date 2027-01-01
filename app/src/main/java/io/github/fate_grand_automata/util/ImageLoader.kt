@@ -24,7 +24,7 @@ class ImageLoader @Inject constructor(
     @param:ApplicationContext val context: Context,
     private val colorManager: ColorManager,
 ) : IImageLoader {
-    private fun createPattern(gameServer: GameServer, FileName: String): Pattern {
+    private fun createPattern(gameServer: GameServer, FileName: String, ignoreTransparent: Boolean): Pattern {
         val gameServerPath = gameServer.simple
         val filePath = "$gameServerPath/$FileName"
 
@@ -40,7 +40,7 @@ class ImageLoader @Inject constructor(
         val inputStream = assets.open("$gameServerWithImage/$FileName")
 
         inputStream.use {
-            return DroidCvPattern(it, colorManager.isColor, filePath)
+            return DroidCvPattern(it, colorManager.isColor, filePath, ignoreTransparent)
         }
     }
 
@@ -64,15 +64,15 @@ class ImageLoader @Inject constructor(
         }
 
         return regionCachedPatterns.getOrPut(key(path, gameServer)) {
-            loadPatternWithFallback(path, gameServer)
+            loadPatternWithFallback(img, gameServer)
         }
     }
 
     /**
      * When image is not available for the current server, use the image from NA server.
      */
-    private fun loadPatternWithFallback(path: String, gameServer: GameServer?): Pattern =
-        createPattern(gameServer ?: currentGameServer, path)
+    private fun loadPatternWithFallback(img: Images, gameServer: GameServer?): Pattern =
+        createPattern(gameServer ?: currentGameServer, img.path, img.ignoresTransparent)
 
     override fun clearImageCache() = synchronized(regionCachedPatterns) {
         for (pattern in regionCachedPatterns.values) {

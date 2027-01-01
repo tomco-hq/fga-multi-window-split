@@ -5,7 +5,9 @@ enum entries (`scripts/.../Images.kt`). `ImageLoader` looks up the current serve
 and **falls back to `En`** when the file is absent, so only add a server-specific copy when
 the art actually differs. `IFgoAutomataApi.findImage` additionally tries the `En` image on
 JP to support TranslateFGO. `assets/Support/` holds user-provided servant/CE images;
-`assets/tessdata/` the OCR data. Template images must be 720p — see the coordinates guide.
+`assets/tessdata/` the OCR data. Template images must be 720p — see the coordinates guide. A
+template's see-through parts are matched like any others, unless its `Images` entry sets
+`ignoresTransparent`.
 
 `docs/reference-images/{En,Jp,Cn,Tw,Kr}/<category>/` holds device screenshots, usually
 contributed by users, that the per-server templates were cut from. The category folders are

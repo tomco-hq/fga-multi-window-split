@@ -1,6 +1,10 @@
 package io.github.fate_grand_automata.scripts
 
-enum class Images(val path: String) {
+/**
+ * @property ignoresTransparent whether the picture's see-through parts are left out of matching. Off unless
+ * asked for, because some older pictures have transparency that they were never meant to be matched with.
+ */
+enum class Images(val path: String, val ignoresTransparent: Boolean = false) {
     BattleScreen("battle.png"),
     ServantExist("servant_exist.png"),
     TargetDanger("target_danger.png"),
@@ -18,16 +22,16 @@ enum class Images(val path: String) {
      * The crit chance FGO prints above a card, cut from battle screenshots scaled to 720 high. Only the
      * digits and their dark outline are opaque, so the background behind them is left out of matching.
      */
-    Crit10("crit_10.png"),
-    Crit20("crit_20.png"),
-    Crit30("crit_30.png"),
-    Crit40("crit_40.png"),
-    Crit50("crit_50.png"),
-    Crit60("crit_60.png"),
-    Crit70("crit_70.png"),
-    Crit80("crit_80.png"),
-    Crit90("crit_90.png"),
-    Crit100("crit_100.png"),
+    Crit10("crit_10.png", ignoresTransparent = true),
+    Crit20("crit_20.png", ignoresTransparent = true),
+    Crit30("crit_30.png", ignoresTransparent = true),
+    Crit40("crit_40.png", ignoresTransparent = true),
+    Crit50("crit_50.png", ignoresTransparent = true),
+    Crit60("crit_60.png", ignoresTransparent = true),
+    Crit70("crit_70.png", ignoresTransparent = true),
+    Crit80("crit_80.png", ignoresTransparent = true),
+    Crit90("crit_90.png", ignoresTransparent = true),
+    Crit100("crit_100.png", ignoresTransparent = true),
     Friend("friend.png"),
     Guest("guest.png"),
     Follow("follow.png"),

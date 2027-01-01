@@ -23,9 +23,9 @@ import kotlin.math.roundToInt
 import org.opencv.core.Size as CvSize
 
 /**
- * @param mask for templates only: the pixels that count when matching, or null for all of them. It comes from
- * a PNG's transparency, so a template can leave out the background around its shape, which changes from
- * screen to screen.
+ * @param mask for templates only: the pixels that count when matching, or null for all of them. A template
+ * loaded with `ignoreTransparent` gets it from its PNG's transparency, to leave out the background around its
+ * shape, which changes from screen to screen.
  */
 class DroidCvPattern(
     private var mat: Mat = Mat(),
@@ -34,10 +34,10 @@ class DroidCvPattern(
     private val mask: Mat? = null,
 ) : Pattern {
     private companion object {
-        fun decode(stream: InputStream, isColor: Boolean): Pair<Mat, Mat?> {
+        fun decode(stream: InputStream, isColor: Boolean, ignoreTransparent: Boolean): Pair<Mat, Mat?> {
             val byteArray = stream.readBytes()
 
-            // Decoded the same way as always, so existing templates match exactly as before
+            // Neither of these modes keeps the transparency, so it only counts through the mask
             val mat = MatOfByte(*byteArray).use {
                 Imgcodecs.imdecode(
                     it,
@@ -45,13 +45,10 @@ class DroidCvPattern(
                 )
             }
 
-            return mat to decodeMask(byteArray)
+            return mat to if (ignoreTransparent) decodeMask(byteArray) else null
         }
 
-        /**
-         * The transparency of a PNG as a matching mask, or null when it has none. An image that is fully
-         * opaque gets no mask either, so only templates made see-through on purpose are matched with one.
-         */
+        /** The transparency of a PNG as a matching mask, or null when it has none or is fully opaque. */
         fun decodeMask(byteArray: ByteArray): Mat? {
             val unchanged = MatOfByte(*byteArray).use {
                 Imgcodecs.imdecode(it, Imgcodecs.IMREAD_UNCHANGED)
@@ -75,7 +72,13 @@ class DroidCvPattern(
 
     private constructor(decoded: Pair<Mat, Mat?>, tag: String) : this(decoded.first, tag = tag, mask = decoded.second)
 
-    constructor(stream: InputStream, isColor: Boolean, tag: String = "") : this(decode(stream, isColor), tag)
+    /** @param ignoreTransparent leaves the see-through parts of a PNG out of matching */
+    constructor(
+        stream: InputStream,
+        isColor: Boolean,
+        tag: String = "",
+        ignoreTransparent: Boolean = false,
+    ) : this(decode(stream, isColor, ignoreTransparent), tag)
 
     override fun toString() = tag.ifBlank { super.toString() }
 
