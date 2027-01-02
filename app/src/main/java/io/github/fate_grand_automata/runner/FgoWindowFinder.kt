@@ -8,8 +8,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import dagger.hilt.android.scopes.ServiceScoped
 import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.imaging.DroidCvPattern
+import io.github.fate_grand_automata.imaging.GreyImage
 import io.github.fate_grand_automata.imaging.SplitBar
 import io.github.fate_grand_automata.imaging.findSplitBar
+import io.github.fate_grand_automata.imaging.withoutFrame
 import io.github.fate_grand_automata.prefs.core.PrefsCore
 import io.github.fate_grand_automata.ui.highlight.HighlightManager
 import io.github.fate_grand_automata.ui.offsetsAround
@@ -38,7 +40,8 @@ class FgoWindowFinder @Inject constructor(
     private val screenshotServiceHolder: ScreenshotServiceHolder,
     private val highlightManager: HighlightManager,
 ) {
-    private class Look(val screenshot: Bitmap, val bar: SplitBar?)
+    /** @param bar in screen pixels, which are [toScreen] times those of the screenshot */
+    private class Look(val screenshot: Bitmap, val pixels: GreyImage, val toScreen: Double, val bar: SplitBar?)
 
     /** Call this once the launcher is closed. The game area stays as it is if the user cancels. */
     suspend fun find() = withContext(Dispatchers.Main) {
@@ -58,7 +61,12 @@ class FgoWindowFinder @Inject constructor(
             return@withContext
         }
 
-        val window = pickWindow(look, screen) ?: return@withContext
+        val picked = pickWindow(look, screen) ?: return@withContext
+        val window = if (picked.size == screen) {
+            picked
+        } else {
+            withContext(Dispatchers.Default) { trimFrame(look, picked) }
+        }
         prefsCore.gameOffsets(portrait = screen.width < screen.height).save(offsetsAround(window, screen))
         showToast(service.getString(R.string.find_fgo_done, window.width, window.height))
     }
@@ -78,13 +86,22 @@ class FgoWindowFinder @Inject constructor(
 
     private fun takeLook(screen: Size): Look? = try {
         (screenshotServiceHolder.screenshotService?.takeScreenshot() as? DroidCvPattern)?.let {
+            val pixels = it.toGreyImage()
             val toScreen = screen.width / it.width.toDouble()
 
-            Look(it.asBitmap(), findSplitBar(it.toGreyImage())?.times(toScreen))
+            Look(it.asBitmap(), pixels, toScreen, findSplitBar(pixels)?.times(toScreen))
         }
     } catch (e: Exception) {
         Timber.e(e, "Couldn't look for FGO's window")
         null
+    }
+
+    /** The window stays as it was picked, to the pixel, when it has no frame. */
+    private fun trimFrame(look: Look, window: Region): Region {
+        val onScreenshot = Region(0, 0, look.pixels.width, look.pixels.height).clip(window * (1 / look.toScreen))
+        val picture = withoutFrame(look.pixels, onScreenshot)
+
+        return if (picture == onScreenshot) window else window.clip(picture * look.toScreen)
     }
 
     private suspend fun pickWindow(look: Look, screen: Size): Region? = suspendCancellableCoroutine { continuation ->

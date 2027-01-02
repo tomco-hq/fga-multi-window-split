@@ -84,6 +84,42 @@ class SplitBarTest {
         assertThat(findSplitBar(page)).isNull()
     }
 
+    /** A bright, slightly noisy picture on a dark screen. */
+    private fun framed(width: Int, height: Int, picture: Region) = GreyImage(
+        width,
+        height,
+        ByteArray(width * height) { i ->
+            val isInside = Region(i % width, i / width, 1, 1) in picture
+
+            ((if (isInside) 150 else 30) + i % 3).toByte()
+        },
+    )
+
+    @Test
+    fun `an emulator's title bar and toolbar are left out`() {
+        val picture = Region(500, 37, 1280, 720)
+        val screenshot = framed(1810, 757, picture)
+
+        assertThat(withoutFrame(screenshot, Region(500, 0, 1310, 757))).isEqualTo(picture)
+    }
+
+    @Test
+    fun `there is no split when FGO fills the screen`() {
+        val withOwnBars = framed(1280, 1100, picture = Region(0, 190, 1280, 720))
+        val withWideBox = framed(1280, 720, picture = Region(52, 215, 1176, 300))
+
+        assertThat(findSplitBar(withOwnBars)).isNull()
+        assertThat(findSplitBar(withWideBox)).isNull()
+    }
+
+    @Test
+    fun `FGO's own bars stay in the window`() {
+        val window = Region(0, 0, 1280, 800)
+        val screenshot = framed(1280, 800, picture = Region(0, 40, 1280, 720))
+
+        assertThat(withoutFrame(screenshot, window)).isEqualTo(window)
+    }
+
     @Test
     fun `the windows are what the bar leaves of the screen`() {
         val screen = Size(2400, 1080)

@@ -1,5 +1,7 @@
 package io.github.fate_grand_automata.imaging
 
+import io.github.fate_grand_automata.scripts.FgoGameAreaManager
+import io.github.lib_automata.Location
 import io.github.lib_automata.Region
 import io.github.lib_automata.Size
 import kotlin.math.abs
@@ -62,6 +64,22 @@ private const val BORDER_SHARE = 0.6
 
 /** How much of a line has to be the edge between two colours to count as a window's edge. */
 private const val EDGE_SHARE = 0.96
+
+/** As [EDGE_SHARE], near the ends of the line. They're short, so a little noise weighs more. */
+private const val END_SHARE = 0.9
+
+/** How far off the end of FGO's own bars can be, in pixels. */
+private const val OWN_BAR_ERROR = 3
+
+/** How much of a window's width or height a frame around FGO takes up at most, on each side. */
+private const val MAX_FRAME = 0.1
+
+/** The shape of FGO's picture, and how far off it can be measured. */
+private const val FGO_SHAPE = 16 / 9.0
+private const val SHAPE_ERROR = 0.01
+
+/** How much the space on two sides of FGO can differ, in pixels, for it to be in the middle. */
+private const val CENTERED_WITHIN = 4
 
 /** Reads a pixel by its [line], which runs along the bar that is looked for, and its place on that line. */
 private fun interface PixelReader {
@@ -127,14 +145,46 @@ private class Lines(
         return best
     }
 
-    /** The line where the picture changes along most of its length. */
-    fun findEdge(): Candidate = searched
-        .map { line ->
-            val share = shareOfSamples { abs(reader.pixel(line + 1, it) - reader.pixel(line - 1, it)) > SAME_LEVEL }
+    private fun isEdge(line: Int, along: Int) =
+        abs(reader.pixel(line + 1, along) - reader.pixel(line - 1, along)) > SAME_LEVEL
 
-            Candidate(SplitBar(sideBySide, line, line), share)
+    private fun edgeShare(line: Int) = shareOfSamples { isEdge(line, it) }
+
+    /** Whether the edge at [line] goes on near both ends, where that of a box inside FGO has stopped. */
+    private fun reachesEnds(line: Int) = listOf(0.015 to 0.04, 0.96 to 0.985).all { (from, to) ->
+        val end = (length * from).toInt() until (length * to).toInt()
+
+        end.count { isEdge(line, it) } >= end.count() * END_SHARE
+    }
+
+    /**
+     * The line where the picture changes the most from end to end, or null if there is none.
+     *
+     * @param ownBars where FGO's own bars end when it fills the screen, which isn't the edge of a window
+     */
+    fun findEdge(ownBars: List<Int>): Candidate? = searched
+        .filter { line -> ownBars.none { abs(line - it) <= OWN_BAR_ERROR } }
+        .map { Candidate(SplitBar(sideBySide, it, it), edgeShare(it)) }
+        .filter { it.share >= EDGE_SHARE && reachesEnds(it.bar.start) }
+        .maxByOrNull { it.share }
+
+    /** Every place in [range] with an edge from end to end. One edge can show on a few lines in a row. */
+    fun edgesIn(range: IntRange): List<Int> {
+        val edges = mutableListOf<IntRange>()
+
+        for (line in range) {
+            if (edgeShare(line) < EDGE_SHARE) continue
+
+            val previous = edges.lastOrNull()
+            if (previous != null && previous.last == line - 1) {
+                edges[edges.lastIndex] = previous.first..line
+            } else {
+                edges += line..line
+            }
         }
-        .maxBy { it.share }
+
+        return edges.map { (it.first + it.last + 1) / 2 }
+    }
 }
 
 /**
@@ -149,13 +199,59 @@ private class Lines(
  */
 fun findSplitBar(image: GreyImage): SplitBar? {
     val thickness = min(image.width, image.height).let { it * THICKNESS.start..it * THICKNESS.endInclusive }
-    val directions = listOf(
-        Lines(sideBySide = false, image.height, image.width) { line, along -> image[along, line] },
-        Lines(sideBySide = true, image.width, image.height) { line, along -> image[line, along] },
+    val rows = Lines(sideBySide = false, image.height, image.width) { line, along -> image[along, line] }
+    val columns = Lines(sideBySide = true, image.width, image.height) { line, along -> image[line, along] }
+
+    val bar = listOfNotNull(rows.findBar(thickness), columns.findBar(thickness)).maxByOrNull { it.share }
+    if (bar != null) return bar.bar
+
+    val fullScreen = FgoGameAreaManager(Size(image.width, image.height)) { Location() }.gameArea
+    val edges = listOfNotNull(
+        rows.findEdge(ownBars = listOf(fullScreen.y, fullScreen.bottom)),
+        columns.findEdge(ownBars = listOf(fullScreen.x, fullScreen.right)),
     )
 
-    val found = directions.mapNotNull { it.findBar(thickness) }.maxByOrNull { it.share }
-        ?: directions.map { it.findEdge() }.maxBy { it.share }.takeIf { it.share >= EDGE_SHARE }
+    return edges.maxByOrNull { it.share }?.bar
+}
 
-    return found?.bar
+private fun Region.shapeError() = abs(width / height.toDouble() / FGO_SHAPE - 1)
+
+/**
+ * Leaves out what is drawn around FGO inside its [window], such as the title bar and toolbar of an emulator.
+ *
+ * FGO's own bars have to stay in, because the game area is worked out from the shape of the whole window. So
+ * this only trims when straight edges frame exactly a 16:9 picture that isn't in the middle, where FGO's own
+ * bars would put it.
+ *
+ * @param window in pixels of [image]
+ */
+fun withoutFrame(image: GreyImage, window: Region): Region {
+    if (window.shapeError() <= SHAPE_ERROR) return window
+
+    val rows = Lines(sideBySide = false, window.height, window.width) { line, along ->
+        image[window.x + along, window.y + line]
+    }
+    val columns = Lines(sideBySide = true, window.width, window.height) { line, along ->
+        image[window.x + line, window.y + along]
+    }
+
+    val frameWidth = (window.width * MAX_FRAME).toInt()
+    val frameHeight = (window.height * MAX_FRAME).toInt()
+    val lefts = listOf(0) + columns.edgesIn(1..frameWidth)
+    val rights = listOf(window.width) + columns.edgesIn(window.width - frameWidth..window.width - 2)
+    val tops = listOf(0) + rows.edgesIn(1..frameHeight)
+    val bottoms = listOf(window.height) + rows.edgesIn(window.height - frameHeight..window.height - 2)
+
+    val spans = lefts.flatMap { left -> rights.map { right -> left to right } }
+    val picture = tops
+        .flatMap { top -> bottoms.map { bottom -> top to bottom } }
+        .flatMap { (top, bottom) ->
+            spans.map { (left, right) -> Region(window.x + left, window.y + top, right - left, bottom - top) }
+        }
+        .minBy { it.shapeError() }
+
+    val isCentered = abs((picture.x - window.x) - (window.right - picture.right)) <= CENTERED_WITHIN &&
+        abs((picture.y - window.y) - (window.bottom - picture.bottom)) <= CENTERED_WITHIN
+
+    return if (picture.shapeError() <= SHAPE_ERROR && !isCentered) picture else window
 }

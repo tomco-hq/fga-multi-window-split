@@ -34,7 +34,8 @@
     <string name="launcher_find_fgo" translatable="false">Find FGO</string>
     <string name="find_fgo_title" translatable="false">Which one is FGO?</string>
     <string name="find_fgo_hint" translatable="false">Tap it. If the line between the windows is off, drag it first.</string>
-    <string name="find_fgo_hint_not_found" translatable="false">Couldn\'t find the line between the windows. Drag it into place, then tap FGO.</string>
+    <string name="find_fgo_hint_not_found" translatable="false">Couldn\'t find the line between the windows. Drag it into place, then tap FGO. If FGO fills the screen, tap No split.</string>
+    <string name="find_fgo_no_split" translatable="false">No split</string>
     <string name="find_fgo_turn_line" translatable="false">Turn the line</string>
     <string name="find_fgo_done" translatable="false">FGO window: %1$d × %2$d px</string>
     <string name="find_fgo_no_screenshot" translatable="false">Couldn\'t take a screenshot</string>
