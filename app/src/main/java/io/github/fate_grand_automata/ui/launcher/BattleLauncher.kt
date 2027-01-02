@@ -216,11 +216,15 @@ fun battleLauncher(prefs: IPreferences, modifier: Modifier = Modifier): ScriptLa
                     horizontal = false,
                     knobColor = MaterialTheme.colorScheme.secondary,
                     // needs to be adjusted when adding new items
-                    fixedKnobRatio = 0.70f,
+                    fixedKnobRatio = 0.55f,
                 )
                 .padding(start = 5.dp),
             state = mainConfigState,
         ) {
+            configs.getOrNull(selectedConfigIndex)?.let { config ->
+                item { LauncherSupport(config.support) }
+            }
+
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
