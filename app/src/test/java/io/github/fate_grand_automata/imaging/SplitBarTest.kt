@@ -59,6 +59,20 @@ class SplitBarTest {
     }
 
     @Test
+    fun `windows without a bar are told apart by the edge between them`() {
+        // Bright on the left and dark on the right, both with a little noise
+        val screenshot = GreyImage(
+            long,
+            short,
+            ByteArray(long * short) { i ->
+                ((if (i % long < 500) 150 else 20) + (i % long * 7 + i / long * 13) % 4).toByte()
+            },
+        )
+
+        assertThat(findSplitBar(screenshot)).isEqualTo(SplitBar(sideBySide = true, 499, 499))
+    }
+
+    @Test
     fun `gaps between lines of text are not a bar`() {
         // A third of each line of text is dark, on the page's own colour
         val page = GreyImage(

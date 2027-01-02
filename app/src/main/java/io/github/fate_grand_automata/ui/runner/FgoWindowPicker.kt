@@ -82,10 +82,8 @@ fun FgoWindowPicker(
                 horizontalArrangement = Arrangement.End,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                if (found == null) {
-                    TextButton(onClick = { bar = SplitBar.inMiddleOf(screen, !bar.sideBySide) }) {
-                        Text(stringResource(R.string.find_fgo_turn_line))
-                    }
+                TextButton(onClick = { bar = SplitBar.inMiddleOf(screen, !bar.sideBySide) }) {
+                    Text(stringResource(R.string.find_fgo_turn_line))
                 }
 
                 TextButton(onClick = onCancel) {
