@@ -225,6 +225,19 @@ class DroidCvPattern(
         return DroidCvPattern(Mat(mat, rect), tag = tag)
     }
 
+    fun toGreyImage(): GreyImage = Mat().use { grey ->
+        if (mat.channels() == 1) {
+            mat.copyTo(grey)
+        } else {
+            Imgproc.cvtColor(mat, grey, Imgproc.COLOR_BGR2GRAY)
+        }
+
+        val pixels = ByteArray(grey.width() * grey.height())
+        grey.get(0, 0, pixels)
+
+        GreyImage(grey.width(), grey.height(), pixels)
+    }
+
     fun asBitmap(): Bitmap {
         val bmp = createBitmap(width, height)
 

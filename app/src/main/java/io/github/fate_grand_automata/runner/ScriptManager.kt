@@ -99,6 +99,7 @@ class ScriptManager @Inject constructor(
     private val mouseInFgo: MouseInFgo,
     private val bondDialog: BondDialog,
     private val gameAreaInfo: GameAreaInfo,
+    private val fgoWindowFinder: FgoWindowFinder,
 ) {
     var scriptState: ScriptState = ScriptState.Stopped
         private set
@@ -626,7 +627,7 @@ class ScriptManager @Inject constructor(
         uiStateHolder.isPlayButtonEnabled = false
 
         scope.launch {
-            val failure = try {
+            val result = try {
                 prepareAndRun(context, screenshotService, componentBuilder)
             } finally {
                 /*
@@ -640,49 +641,51 @@ class ScriptManager @Inject constructor(
                 isStarting.set(false)
             }
 
-            // Shown after releasing the reservation, so Play works again while it's open
-            failure?.let { messageBox.show(it.title, it.message) }
+            // After releasing the reservation, so Play works again while the message is open
+            when (result) {
+                StartResult.Done -> {}
 
-            if (reopenLauncher) {
-                reopenLauncher = false
+                is StartResult.Failed -> messageBox.show(result.title, result.message)
 
-                // A split preset was picked in the launcher: fit the screenshots to it, as Play does
-                val matched = withContext(Dispatchers.Main) {
-                    screenshotServiceHolder.matchCurrentScreen()
-                    screenshotServiceHolder.screenshotService
+                StartResult.ReopenLauncher -> {
+                    // Fit the screenshots to the new game area, as Play does
+                    val matched = withContext(Dispatchers.Main) {
+                        screenshotServiceHolder.matchCurrentScreen()
+                        screenshotServiceHolder.screenshotService
+                    }
+                    matched?.let { startScript(context, it, componentBuilder) }
                 }
-                matched?.let { startScript(context, it, componentBuilder) }
             }
         }
     }
 
-    /** Set when the launcher closed because a split preset was picked in it, so it opens again. */
-    @Volatile
-    private var reopenLauncher = false
+    private sealed class StartResult {
+        /** The run started, or the user canceled. */
+        data object Done : StartResult()
 
-    private class StartFailure(val title: String, val message: String)
+        class Failed(val title: String, val message: String) : StartResult()
+
+        /** The game area was changed from the launcher, which has to open again for that to apply. */
+        data object ReopenLauncher : StartResult()
+    }
 
     private fun showGameAreaInfo(gameAreaManager: GameAreaManager) = gameAreaInfo.show(
         gameAreaManager,
         waitsForResume = (scriptState as? ScriptState.Started)?.paused == true,
     )
 
-    /**
-     * Prepares a run, lets the user pick the script and starts it.
-     *
-     * @return why the run couldn't start, or null if it started or the user canceled
-     */
+    /** Prepares a run, lets the user pick the script and starts it. */
     private suspend fun prepareAndRun(
         context: Context,
         screenshotService: ScreenshotService,
         componentBuilder: ScriptComponentBuilder,
-    ): StartFailure? {
+    ): StartResult {
         if (!updateGameServer()) {
             Timber.w("Game Server: auto-detect found no FGO app, not starting")
 
             uiStateHolder.isPlayButtonEnabled = true
 
-            return StartFailure(
+            return StartResult.Failed(
                 context.getString(R.string.p_game_server),
                 context.getString(
                     R.string.error_game_server_not_detected,
@@ -726,7 +729,7 @@ class ScriptManager @Inject constructor(
 
             uiStateHolder.isPlayButtonEnabled = true
 
-            return StartFailure(context.getString(R.string.unexpected_error), msg)
+            return StartResult.Failed(context.getString(R.string.unexpected_error), msg)
         }
 
         val skillUpgradeState = hiltEntryPoint.skillUpgradeState()
@@ -734,10 +737,11 @@ class ScriptManager @Inject constructor(
 
         uiStateHolder.isPlayButtonEnabled = true
 
-        if (resp is ScriptLauncherResponse.Reopen) {
-            reopenLauncher = true
-            return null
+        if (resp is ScriptLauncherResponse.FindFgo) fgoWindowFinder.find()
+        if (resp is ScriptLauncherResponse.FindFgo || resp is ScriptLauncherResponse.Reopen) {
+            return StartResult.ReopenLauncher
         }
+
         launcherResponseHandler.handle(resp)
         if (resp is ScriptLauncherResponse.Skill) {
             skillUpgradeState.targetLevels = resp.targetLevels
@@ -760,7 +764,7 @@ class ScriptManager @Inject constructor(
             )
         }
 
-        return null
+        return StartResult.Done
     }
 
     fun stopScript() {

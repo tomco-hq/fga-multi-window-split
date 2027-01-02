@@ -16,6 +16,9 @@ sealed class ScriptLauncherResponse {
     /** A split preset was picked: close, fit the screenshots to the new game area and open the launcher again. */
     data object Reopen : ScriptLauncherResponse()
 
+    /** As [Reopen], but finds FGO's window on a screenshot while the launcher is closed. */
+    data object FindFgo : ScriptLauncherResponse()
+
     /**
      * Starts the skill upgrade with the levels chosen in the launcher.
      *

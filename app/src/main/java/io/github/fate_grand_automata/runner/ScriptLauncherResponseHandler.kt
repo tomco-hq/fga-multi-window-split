@@ -17,7 +17,7 @@ class ScriptLauncherResponseHandler @Inject constructor(private val prefs: IPref
         prefs.scriptMode = when (resp) {
             ScriptLauncherResponse.Cancel -> return
 
-            ScriptLauncherResponse.Reopen -> return
+            ScriptLauncherResponse.Reopen, ScriptLauncherResponse.FindFgo -> return
 
             is ScriptLauncherResponse.FP -> {
                 prefs.shouldLimitFP = resp.limit != null

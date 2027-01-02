@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
@@ -76,7 +77,11 @@ fun ScriptLauncher(
 
             HorizontalDivider()
 
-            LauncherSplitPresets(prefsCore) { onResponse(ScriptLauncherResponse.Reopen) }
+            GameAreaControls(
+                prefsCore = prefsCore,
+                onFindFgo = { onResponse(ScriptLauncherResponse.FindFgo) },
+                onPresetPicked = { onResponse(ScriptLauncherResponse.Reopen) },
+            )
 
             DebugControls(prefsCore)
 
@@ -141,25 +146,36 @@ fun ScriptLauncher(
 }
 
 /**
- * The split presets for the way the phone is held, shown when they're switched on in the settings and the
- * game area is Custom. The game area is fixed when Play is pressed, so picking one reopens the launcher
- * through [onPicked] to make it apply to this run.
+ * Sets a Custom game area: Find FGO for any phone, and the split presets for the way this one is held when
+ * they're switched on in the settings. The game area is fixed when Play is pressed, so both reopen the
+ * launcher to make the new one apply to this run.
  */
 @Composable
-private fun LauncherSplitPresets(prefsCore: PrefsCore, onPicked: () -> Unit) {
-    val shown by prefsCore.launcherSplitPresets.remember()
+private fun GameAreaControls(prefsCore: PrefsCore, onFindFgo: () -> Unit, onPresetPicked: () -> Unit) {
+    val presetsShown by prefsCore.launcherSplitPresets.remember()
     val gameAreaMode by prefsCore.gameAreaMode.remember()
 
-    if (!shown || gameAreaMode != GameAreaMode.Custom) return
+    if (gameAreaMode != GameAreaMode.Custom) return
 
-    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
-
-    SplitPresetChips(
-        prefs = prefsCore.gameOffsets(portrait),
-        portrait = portrait,
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.padding(horizontal = 16.dp),
-        onPicked = onPicked,
-    )
+    ) {
+        AssistChip(
+            onClick = onFindFgo,
+            label = { Text(stringResource(R.string.launcher_find_fgo)) },
+        )
+
+        if (presetsShown) {
+            val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+
+            SplitPresetChips(
+                prefs = prefsCore.gameOffsets(portrait),
+                portrait = portrait,
+                onPicked = onPresetPicked,
+            )
+        }
+    }
 }
 
 /**

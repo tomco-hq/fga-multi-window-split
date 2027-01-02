@@ -31,6 +31,13 @@
     <string name="p_game_area_split_presets_current" translatable="false">Game area: %1$d × %2$d px</string>
     <string name="p_launcher_split_presets" translatable="false">Presets in the launcher</string>
     <string name="launcher_open_fga" translatable="false">Open FGA</string>
+    <string name="launcher_find_fgo" translatable="false">Find FGO</string>
+    <string name="find_fgo_title" translatable="false">Which one is FGO?</string>
+    <string name="find_fgo_hint" translatable="false">Tap it. If the line between the windows is off, drag it first.</string>
+    <string name="find_fgo_hint_not_found" translatable="false">Couldn\'t find the line between the windows. Drag it into place, then tap FGO.</string>
+    <string name="find_fgo_turn_line" translatable="false">Turn the line</string>
+    <string name="find_fgo_done" translatable="false">FGO window: %1$d × %2$d px</string>
+    <string name="find_fgo_no_screenshot" translatable="false">Couldn\'t take a screenshot</string>
     <string name="p_mouse_in_fgo" translatable="false">Mouse in FGO</string>
     <string name="p_mouse_in_fgo_summary" translatable="false">Left clicks, holds and drags of a Bluetooth mouse work in FGO like a finger. Only inside the game area set above, while the ▶ button is showing and no script is running.</string>
     <string name="p_mouse_in_fgo_unsupported" translatable="false">Needs Android 14 or later</string>

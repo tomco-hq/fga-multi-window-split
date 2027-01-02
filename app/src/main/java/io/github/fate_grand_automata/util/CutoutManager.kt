@@ -10,6 +10,7 @@ import io.github.lib_automata.Size
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 
 @Singleton
 class CutoutManager @Inject constructor(private val display: DisplayHelper, private val prefsCore: PrefsCore) {
@@ -86,8 +87,12 @@ class CutoutManager @Inject constructor(private val display: DisplayHelper, priv
                 val r = offsets.right.get()
                 val b = offsets.bottom.get()
 
+                // An app beside FGO stays on its side when the phone is turned around, a camera doesn't.
+                // Cameras take up much less than this.
+                val isBesideOtherApp = abs(l - r) > w / 6
+
                 // if the camera is on the right, use the right offset as x
-                val x = if (!portrait && display.rotation == Surface.ROTATION_270) r else l
+                val x = if (!portrait && display.rotation == Surface.ROTATION_270 && !isBesideOtherApp) r else l
                 Region(x, t, w - l - r, h - t - b)
             }
         }
