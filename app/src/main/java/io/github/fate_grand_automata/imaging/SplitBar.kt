@@ -217,7 +217,7 @@ fun findSplitBar(image: GreyImage): SplitBar? {
 private fun Region.shapeError() = abs(width / height.toDouble() / FGO_SHAPE - 1)
 
 /**
- * Leaves out what is drawn around FGO inside its [window], such as the title bar and toolbar of an emulator.
+ * Leaves out what is drawn around FGO inside its [window], such as a title bar or toolbar.
  *
  * FGO's own bars have to stay in, because the game area is worked out from the shape of the whole window. So
  * this only trims when straight edges frame exactly a 16:9 picture that isn't in the middle, where FGO's own

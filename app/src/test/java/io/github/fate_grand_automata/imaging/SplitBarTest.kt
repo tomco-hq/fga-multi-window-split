@@ -96,7 +96,7 @@ class SplitBarTest {
     )
 
     @Test
-    fun `an emulator's title bar and toolbar are left out`() {
+    fun `a title bar and toolbar are left out`() {
         val picture = Region(500, 37, 1280, 720)
         val screenshot = framed(1810, 757, picture)
 

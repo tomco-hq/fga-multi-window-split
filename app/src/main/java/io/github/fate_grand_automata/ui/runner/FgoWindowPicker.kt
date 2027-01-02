@@ -36,11 +36,18 @@ import io.github.lib_automata.Size
 import kotlin.math.roundToInt
 import androidx.compose.ui.geometry.Size as DrawSize
 
+/** Without a bar between two windows, the whole screen is one. */
+private fun windowsOf(screen: Size, bar: SplitBar?) =
+    bar?.windows(screen) ?: listOf(Region(0, 0, screen.width, screen.height))
+
 /**
  * Shows a screenshot with the two split-screen windows outlined, to tap the one FGO is in. The line between
- * them can be dragged, for when it was found in the wrong place or not at all.
+ * them can be dragged, for when it was found in the wrong place.
  *
- * @param found the bar between the windows in screen pixels, or null if the user has to place the line
+ * Without a line, the whole screen is outlined. That's how it starts when no bar was found, because FGO then
+ * most likely fills the screen, as it does on PC emulators.
+ *
+ * @param found the bar between the windows in screen pixels, or null if there doesn't seem to be one
  */
 @Composable
 fun FgoWindowPicker(
@@ -50,19 +57,17 @@ fun FgoWindowPicker(
     onPicked: (Region) -> Unit,
     onCancel: () -> Unit,
 ) {
-    var bar by remember {
-        mutableStateOf(found ?: SplitBar.inMiddleOf(screen, sideBySide = screen.width > screen.height))
-    }
+    var bar by remember { mutableStateOf(found) }
 
     FGATheme {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                stringResource(R.string.find_fgo_title),
+                stringResource(if (bar != null) R.string.find_fgo_title else R.string.find_fgo_title_no_line),
                 style = MaterialTheme.typography.titleLarge,
             )
 
             Text(
-                stringResource(if (found != null) R.string.find_fgo_hint else R.string.find_fgo_hint_not_found),
+                stringResource(if (bar != null) R.string.find_fgo_hint else R.string.find_fgo_hint_no_line),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
@@ -82,12 +87,22 @@ fun FgoWindowPicker(
                 horizontalArrangement = Arrangement.End,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                TextButton(onClick = { onPicked(Region(0, 0, screen.width, screen.height)) }) {
-                    Text(stringResource(R.string.find_fgo_no_split))
-                }
+                val line = bar
 
-                TextButton(onClick = { bar = SplitBar.inMiddleOf(screen, !bar.sideBySide) }) {
-                    Text(stringResource(R.string.find_fgo_turn_line))
+                if (line == null) {
+                    TextButton(
+                        onClick = { bar = SplitBar.inMiddleOf(screen, sideBySide = screen.width > screen.height) },
+                    ) {
+                        Text(stringResource(R.string.find_fgo_add_line))
+                    }
+                } else {
+                    TextButton(onClick = { bar = null }) {
+                        Text(stringResource(R.string.find_fgo_no_split))
+                    }
+
+                    TextButton(onClick = { bar = SplitBar.inMiddleOf(screen, !line.sideBySide) }) {
+                        Text(stringResource(R.string.find_fgo_turn_line))
+                    }
                 }
 
                 TextButton(onClick = onCancel) {
@@ -103,7 +118,7 @@ fun FgoWindowPicker(
 private fun WindowsPicture(
     screenshot: ImageBitmap,
     screen: Size,
-    bar: () -> SplitBar,
+    bar: () -> SplitBar?,
     onBarMoved: (SplitBar) -> Unit,
     onPicked: (Region) -> Unit,
     modifier: Modifier = Modifier,
@@ -115,15 +130,11 @@ private fun WindowsPicture(
             .aspectRatio(screen.width / screen.height.toFloat())
             .pointerInput(screen) {
                 detectTapGestures { tap ->
-                    val (first, second) = bar().windows(screen)
                     val toScreen = screen.width / size.width.toFloat()
-                    val isFirst = if (bar().sideBySide) {
-                        tap.x * toScreen < second.x
-                    } else {
-                        tap.y * toScreen < second.y
-                    }
+                    val windows = windowsOf(screen, bar())
+                    val tapped = windows.lastOrNull { it.x <= tap.x * toScreen && it.y <= tap.y * toScreen }
 
-                    onPicked(if (isFirst) first else second)
+                    onPicked(tapped ?: windows.first())
                 }
             }
             .pointerInput(screen) {
@@ -131,13 +142,15 @@ private fun WindowsPicture(
                 var position = 0f
 
                 detectDragGestures(
-                    onDragStart = { position = bar().start.toFloat() },
+                    onDragStart = { bar()?.let { position = it.start.toFloat() } },
                 ) { change, moved ->
                     change.consume()
 
-                    val toScreen = screen.width / size.width.toFloat()
-                    position += (if (bar().sideBySide) moved.x else moved.y) * toScreen
-                    onBarMoved(bar().movedTo(position.roundToInt(), screen))
+                    bar()?.let { line ->
+                        val toScreen = screen.width / size.width.toFloat()
+                        position += (if (line.sideBySide) moved.x else moved.y) * toScreen
+                        onBarMoved(line.movedTo(position.roundToInt(), screen))
+                    }
                 }
             },
     ) {
@@ -152,7 +165,7 @@ private fun WindowsPicture(
             val toPicture = size.width / screen.width
             val outline = 3.dp.toPx()
 
-            for (window in bar().windows(screen)) {
+            for (window in windowsOf(screen, bar())) {
                 drawRect(
                     color = lineColor,
                     topLeft = Offset(window.x * toPicture + outline / 2, window.y * toPicture + outline / 2),
